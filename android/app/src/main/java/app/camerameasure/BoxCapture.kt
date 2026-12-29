@@ -5,6 +5,7 @@ import kotlin.math.abs
 /** The size of an object, in metres. */
 data class BoxSize(val width: Float, val depth: Float, val height: Float) {
     val volume get() = width * depth * height
+    fun scaled(k: Float) = BoxSize(width * k, depth * k, height * k)
 }
 
 /**

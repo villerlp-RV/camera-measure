@@ -17,7 +17,6 @@ class MainActivity : ComponentActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         fillScreen(binding.root)
-        binding.version.text = getString(R.string.version, versionName())
         binding.tape.setOnClickListener { startActivity(Intent(this, TapeActivity::class.java)) }
         binding.height.setOnClickListener { startActivity(Intent(this, HeightActivity::class.java)) }
         binding.object3d.setOnClickListener { startActivity(Intent(this, BoxActivity::class.java)) }
@@ -28,6 +27,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val version = getString(R.string.version, versionName())
+        val calibrated = Calibration.describe(Calibration.get(this))?.let { getString(R.string.calibrated, it) }
+        binding.version.text = listOfNotNull(version, calibrated).joinToString("\n")
         val unit = UnitSetting.get(this)
         val rooms = RoomStore(this).all()
         binding.empty.isVisible = rooms.isEmpty()

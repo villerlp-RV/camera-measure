@@ -14,6 +14,8 @@ data class RoomState(
     val openingStarted: Boolean = false,
     val aiming: Boolean = false,
     val closes: Boolean = false,
+    /** Aiming straight up from the last corner, for the height. */
+    val rising: Boolean = false,
     val metres: Float? = null,
     val problem: Problem = Problem.STARTING,
 ) {
@@ -23,7 +25,8 @@ data class RoomState(
             step == RoomCapture.Step.CORNERS -> when {
                 corners == 0 -> if (aiming) R.string.room_first_corner else R.string.room_find_floor
                 closes -> R.string.room_close
-                !aiming -> R.string.room_aim_floor
+                rising -> R.string.room_rising
+                !aiming -> R.string.room_aim_lower
                 corners < 3 -> R.string.room_next_corner
                 else -> R.string.room_next_or_close
             }
@@ -95,9 +98,9 @@ class RoomRenderer(
             capture.reset()
             release()
         }
-        updateAim(view)
+        updateAim(frame, view)
         runActions()
-        if (aim == null) updateAim(view)
+        if (aim == null) updateAim(frame, view)
 
         val base = anchor?.pose
         val labels = if (base == null) emptyList() else draw(base, view.projector)
@@ -109,13 +112,14 @@ class RoomRenderer(
 
     override fun onNotTracking(problem: Problem) = publish(false, problem)
 
-    private fun updateAim(view: View) {
+    private fun updateAim(frame: Frame, view: View) {
         val base = anchor?.pose
+        val seen = surfaces(frame).firstOrNull()?.hitPose?.position()
         if (base == null) {
             aim = null
-            floorHit = findFloor(view.center)
+            floorHit = findFloor(view.center, seen)
         } else {
-            aim = capture.aim(view.center.from(base))
+            aim = capture.aim(view.center.from(base), seen?.let { base.inverse().apply(it) })
         }
     }
 
@@ -124,7 +128,7 @@ class RoomRenderer(
      * of the walls, so the floor is treated as reaching all the way to a corner.
      * The lowest surface is the floor; tables and beds are above it.
      */
-    private fun findFloor(center: Ray): FloorHit? {
+    private fun findFloor(center: Ray, seen: Vec3?): FloorHit? {
         val floor = session?.getAllTrackables(Plane::class.java)?.filter {
             it.trackingState == TrackingState.TRACKING && it.subsumedBy == null &&
                 it.type == Plane.Type.HORIZONTAL_UPWARD_FACING &&
@@ -132,7 +136,7 @@ class RoomRenderer(
         }?.minByOrNull { it.centerPose.ty() } ?: return null
         val level = floor.centerPose.ty()
         val aboveFloor = Ray(center.origin.copy(y = center.origin.y - level), center.direction)
-        val hit = RoomCapture().aim(aboveFloor)?.position ?: return null
+        val hit = RoomCapture().aim(aboveFloor, seen?.copy(y = seen.y - level))?.position ?: return null
         return FloorHit(floor, Pose.makeTranslation(hit.x, level, hit.z))
     }
 
@@ -156,8 +160,13 @@ class RoomRenderer(
             line(corners[i].up(0f), corners[(i + 1) % corners.size].up(0f), GREEN, label = step != RoomCapture.Step.HEIGHT)
         }
         when (step) {
-            RoomCapture.Step.CORNERS ->
-                if (aim != null) line(corners.last().up(0f), aim.position, GREEN, label = true, strong = true)
+            RoomCapture.Step.CORNERS -> {
+                capture.heightCorner?.let { line(it.up(0f), it.up(capture.height), AMBER, label = true) }
+                if (aim != null) {
+                    val color = if (aim is RoomCapture.Aim.Up) AMBER else GREEN
+                    line(corners.last().up(0f), aim.position, color, label = true, strong = true)
+                }
+            }
             RoomCapture.Step.HEIGHT ->
                 if (aim != null) line(aim.position.copy(y = 0f), aim.position, AMBER, label = true, strong = true)
             RoomCapture.Step.OPENINGS -> {
@@ -199,6 +208,7 @@ class RoomRenderer(
             openingStarted = capture.openingStart != null,
             aiming = aiming,
             closes = (aim as? RoomCapture.Aim.Floor)?.closes == true,
+            rising = aim is RoomCapture.Aim.Up,
             metres = when {
                 problem != Problem.NONE || aim == null -> null
                 capture.step == RoomCapture.Step.CORNERS ->

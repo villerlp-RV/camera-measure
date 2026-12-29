@@ -40,7 +40,8 @@
 
     <string name="room_find_floor">Point at the floor and move the phone slowly from side to side.</string>
     <string name="room_first_corner">Aim the ring at a corner where the walls meet the floor, then tap.</string>
-    <string name="room_aim_floor">Aim lower, at the foot of the wall.</string>
+    <string name="room_aim_lower">Aim lower, at the foot of the wall. For the height, aim straight up from the last corner.</string>
+    <string name="room_rising">Aim at the top of the wall, straight above this corner, then tap to set the height.</string>
     <string name="room_next_corner">Go around the room. Aim at the next corner on the floor, then tap.</string>
     <string name="room_next_or_close">Aim at the next corner, or go back to the first one to close the room.</string>
     <string name="room_close">This is the first corner. Tap to close the room.</string>
@@ -151,4 +152,13 @@
     <string name="capture_saved">Picture saved to your gallery, in Camera Measure.</string>
     <string name="capture_failed">The picture could not be saved. Try again.</string>
     <string name="capture_footer">%1$s, Camera Measure %2$s</string>
+    <string name="calibrate">Calibrate</string>
+    <string name="calibrated">Calibrated, readings changed by %1$s</string>
+    <string name="calibrate_how">1. Pick something 3 ft (1 m) or longer with clear ends, and measure it with a tape.\n\n2. Measure it here three times. If the readings agree, tap Calibrate on the last one and type the real length.\n\nEvery mode is then corrected by the same amount.</string>
+    <string name="calibrate_ask">The app reads %1$s. Type the real length from a tape measure.</string>
+    <string name="calibrate_real">Real length in %1$s</string>
+    <string name="calibrate_too_short">Use something at least 2 ft (60 cm) long. On shorter things a small aiming error would throw every reading off.</string>
+    <string name="calibrate_too_far">That is too far from the reading, so a point probably landed in the wrong place. Measure it again. Nothing was changed.</string>
+    <string name="calibrate_done">Calibrated. All readings now use this.</string>
+    <string name="calibrate_reset">Reset (%1$s)</string>
 </resources>

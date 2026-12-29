@@ -87,6 +87,10 @@ abstract class ArActivity : ComponentActivity() {
     protected var unit = LengthUnit.CM
         private set
 
+    /** What AR lengths are multiplied by before they are shown or saved. */
+    protected var scale = 1f
+        private set
+
     private var session: Session? = null
     private var installRequested = false
     private var permissionAsked = false
@@ -102,6 +106,7 @@ abstract class ArActivity : ComponentActivity() {
         setContentView(binding.root)
         fillScreen(binding.controls)
         unit = UnitSetting.get(this)
+        scale = Calibration.get(this)
 
         binding.surface.apply {
             preserveEGLContextOnPause = true
@@ -165,9 +170,17 @@ abstract class ArActivity : ComponentActivity() {
 
     private var reading: Float? = null
 
+    protected fun calibrate(scale: Float) {
+        this.scale = scale
+        Calibration.set(this, scale)
+        showState()
+        layoutLabels()
+    }
+
+    /** [metres] is as AR gave it, before calibration. */
     protected fun showReading(metres: Float?) {
-        reading = metres
-        binding.reading.text = metres?.let(unit::value) ?: getString(R.string.no_reading)
+        reading = metres?.times(scale)
+        binding.reading.text = reading?.let(unit::value) ?: getString(R.string.no_reading)
         binding.readingUnit.text = unit.label
     }
 
@@ -189,6 +202,7 @@ abstract class ArActivity : ComponentActivity() {
         )
         val small = listOfNotNull(
             getString(R.string.capture_footer, date, versionName()),
+            Calibration.describe(scale)?.let { getString(R.string.calibrated, it) },
             binding.diagnostics.text.toString().takeIf { binding.diagnostics.isVisible && it.isNotBlank() },
         )
         return Snapshot.Caption(title, details.joinToString("\n"), small.joinToString("\n"))
@@ -356,7 +370,7 @@ abstract class ArActivity : ComponentActivity() {
                 view.visibility = View.INVISIBLE
                 return@forEachIndexed
             }
-            view.text = unit.format(label.metres)
+            view.text = unit.format(label.metres * scale)
             view.textSize = if (label.strong) 24f else 15f
             view.measure(unspecified, unspecified)
             val w = view.measuredWidth.toFloat()

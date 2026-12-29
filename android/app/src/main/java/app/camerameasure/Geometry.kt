@@ -34,6 +34,20 @@ data class Ray(val origin: Vec3, val direction: Vec3) {
     }
 }
 
+/**
+ * Where the view meets an upright surface through [foot] that faces the phone,
+ * or null when it is too close, or the view is so steep that a tiny movement
+ * would change the height a lot.
+ */
+fun Ray.onUprightThrough(foot: Vec3): Vec3? {
+    val dx = foot.x - origin.x
+    val dz = foot.z - origin.z
+    val away = hypot(dx, dz)
+    if (away < 0.2f) return null
+    val facing = (direction.x * dx + direction.z * dz) / away
+    return if (facing < 0.2f) null else at(away / facing)
+}
+
 /** A measured edge from the origin to [end], both at the same height. */
 class Baseline(val end: Vec3) {
     val length = ORIGIN.distanceTo(end)

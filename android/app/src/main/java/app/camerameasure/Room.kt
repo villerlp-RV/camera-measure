@@ -47,6 +47,15 @@ data class Room(
         get() = (perimeter * height - openings.sumOf { (it.width * it.height).toDouble() }.toFloat()).coerceAtLeast(0f)
     val volume: Float get() = floorArea * height
 
+    /** Every length made [k] times as long. */
+    fun scaled(k: Float) = copy(
+        corners = corners.map { Corner(it.x * k, it.y * k) },
+        height = height * k,
+        openings = openings.map {
+            it.copy(start = it.start * k, width = it.width * k, bottom = it.bottom * k, height = it.height * k)
+        },
+    )
+
     fun toJson(): String = JSONObject()
         .put("version", 1)
         .put("id", id)
@@ -130,8 +139,9 @@ object Polygon {
 
 /**
  * Builds a room from where the user aims. Corners are marked on the floor, then
- * the ceiling height on any wall, then doors and windows. It has no Android or
- * AR code, so all of it can be tested.
+ * the ceiling height on any wall, then doors and windows. The height can also be
+ * taken early, straight up from the corner just marked. It has no Android or AR
+ * code, so all of it can be tested.
  */
 class RoomCapture {
     enum class Step { CORNERS, HEIGHT, OPENINGS }
@@ -141,6 +151,9 @@ class RoomCapture {
 
         data class Floor(override val position: Vec3, val closes: Boolean) : Aim
         data class Wall(override val position: Vec3, val wall: Int, val along: Float) : Aim
+
+        /** Straight above the corner marked last. */
+        data class Up(override val position: Vec3) : Aim
     }
 
     enum class Placed { YES, NOT_AIMED, TOO_CLOSE, WALLS_CROSS, TOO_SMALL }
@@ -151,6 +164,12 @@ class RoomCapture {
         private set
     var height = 0f
         private set
+
+    /** How many corners there were when the height was taken early, or null when it was not. */
+    private var heightAfter: Int? = null
+
+    /** The corner that the early height stands on. */
+    val heightCorner: Corner? get() = heightAfter?.let { mutableCorners.getOrNull(it - 1) }
     val corners: List<Corner> get() = mutableCorners
     val openings: List<Opening> get() = mutableOpenings
     var openingStart: Aim.Wall? = null
@@ -159,16 +178,29 @@ class RoomCapture {
     private val mutableCorners = mutableListOf<Corner>()
     private val mutableOpenings = mutableListOf<Opening>()
 
-    fun aim(ray: Ray): Aim? = when (step) {
-        Step.CORNERS -> aimAtFloor(ray)
+    /** [seen] is the nearest thing the phone sees at the centre of the view, if any. */
+    fun aim(ray: Ray, seen: Vec3? = null): Aim? = when (step) {
+        Step.CORNERS -> aimUp(ray, seen) ?: aimAtFloor(ray, seen)
         Step.HEIGHT, Step.OPENINGS -> aimAtWall(ray)
     }
 
-    private fun aimAtFloor(ray: Ray): Aim.Floor? {
+    private fun aimUp(ray: Ray, seen: Vec3?): Aim.Up? {
+        val foot = mutableCorners.lastOrNull()?.let { Vec3(it.x, 0f, it.y) } ?: return null
+        // The floor beyond an outward corner can be in plain view.
+        if (seen != null && seen.y < FLOOR_SEEN) return null
+        val aimed = ray.onUprightThrough(foot) ?: return null
+        if (aimed.y < MIN_HEIGHT || aimed.y > MAX_HEIGHT) return null
+        if (hypot(aimed.x - foot.x, aimed.z - foot.z) > UPRIGHT_REACH) return null
+        return Aim.Up(foot.copy(y = aimed.y))
+    }
+
+    private fun aimAtFloor(ray: Ray, seen: Vec3?): Aim.Floor? {
         // Nearly level aim would land far away and swing wildly.
         if (ray.direction.y > -0.05f || ray.origin.y <= 0f) return null
         val hit = ray.at(-ray.origin.y / ray.direction.y)
         if (hypot(hit.x - ray.origin.x, hit.z - ray.origin.z) > MAX_REACH) return null
+        // A wall is in the way. Lower things may be furniture in front of a corner, which is fine.
+        if (seen != null && seen.y > FURNITURE && ray.origin.distanceTo(seen) < ray.origin.distanceTo(hit)) return null
         val first = mutableCorners.firstOrNull()
         val closes = mutableCorners.size >= 3 && first != null && first.distanceTo(hit.onPlan()) < CLOSE_DISTANCE
         return Aim.Floor(if (closes) Vec3(first!!.x, 0f, first.y) else hit.copy(y = 0f), closes)
@@ -204,6 +236,13 @@ class RoomCapture {
     fun place(aim: Aim?): Placed = when (aim) {
         null -> Placed.NOT_AIMED
         is Aim.Floor -> if (step == Step.CORNERS) placeCorner(aim) else Placed.NOT_AIMED
+        is Aim.Up -> if (step == Step.CORNERS) {
+            height = aim.position.y
+            heightAfter = mutableCorners.size
+            Placed.YES
+        } else {
+            Placed.NOT_AIMED
+        }
         is Aim.Wall -> when (step) {
             Step.CORNERS -> Placed.NOT_AIMED
             Step.HEIGHT -> setHeight(aim.position.y)
@@ -223,7 +262,7 @@ class RoomCapture {
         if (step != Step.CORNERS || mutableCorners.size < 3) return Placed.TOO_SMALL
         if (Polygon.crossesItself(mutableCorners)) return Placed.WALLS_CROSS
         if (abs(Polygon.signedArea(mutableCorners)) < MIN_AREA) return Placed.TOO_SMALL
-        step = Step.HEIGHT
+        step = if (heightAfter == null) Step.HEIGHT else Step.OPENINGS
         return Placed.YES
     }
 
@@ -266,11 +305,16 @@ class RoomCapture {
         when {
             openingStart != null -> openingStart = null
             mutableOpenings.isNotEmpty() -> mutableOpenings.removeAt(mutableOpenings.lastIndex)
+            step == Step.OPENINGS && heightAfter != null -> step = Step.CORNERS
             step == Step.OPENINGS -> {
                 step = Step.HEIGHT
                 height = 0f
             }
             step == Step.HEIGHT -> step = Step.CORNERS
+            heightAfter != null && heightAfter == mutableCorners.size -> {
+                heightAfter = null
+                height = 0f
+            }
             mutableCorners.isNotEmpty() -> mutableCorners.removeAt(mutableCorners.lastIndex)
             else -> return false
         }
@@ -294,5 +338,8 @@ class RoomCapture {
         const val MIN_HEIGHT = 0.3f
         const val MAX_HEIGHT = 12f
         const val MIN_OPENING = 0.1f
+        private const val UPRIGHT_REACH = 0.2f
+        private const val FLOOR_SEEN = 0.15f
+        private const val FURNITURE = 1f
     }
 }

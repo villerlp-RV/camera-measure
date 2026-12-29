@@ -1,7 +1,5 @@
 package app.camerameasure
 
-import kotlin.math.hypot
-
 /**
  * Measures straight up from a locked base. The top is read where the centre of
  * the view crosses the upright line above the base, so it needs no surface
@@ -28,15 +26,7 @@ class HeightCapture {
 
     fun aim(ray: Ray): Aim? {
         if (step != Step.TOP) return null
-        // An upright surface through the base that faces the phone.
-        val away = hypot(ray.origin.x, ray.origin.z)
-        if (away < MIN_DISTANCE) return null
-        val nx = -ray.origin.x / away
-        val nz = -ray.origin.z / away
-        val facing = ray.direction.x * nx + ray.direction.z * nz
-        // Looking almost straight up, a tiny movement changes the height a lot.
-        if (facing < MIN_FACING) return null
-        val aimed = ray.at(away / facing)
+        val aimed = ray.onUprightThrough(ORIGIN) ?: return null
         if (aimed.y < MIN_HEIGHT || aimed.y > MAX_HEIGHT) return null
         return Aim(Vec3(0f, aimed.y, 0f), aimed)
     }
@@ -66,8 +56,6 @@ class HeightCapture {
     }
 
     companion object {
-        const val MIN_DISTANCE = 0.2f
-        const val MIN_FACING = 0.2f
         const val MIN_HEIGHT = 0.01f
         const val MAX_HEIGHT = 20f
     }

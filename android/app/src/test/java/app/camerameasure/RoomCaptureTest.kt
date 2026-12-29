@@ -102,4 +102,53 @@ class RoomCaptureTest {
         assertEquals(8f, Room("a", "L", 1, corners.reversed(), 2.5f).floorArea, 0.001f)
         assertFalse(Polygon.crossesItself(corners))
     }
+
+    private fun aimAt(x: Float, y: Float, z: Float, seen: Vec3?): RoomCapture.Aim? =
+        capture.aim(Ray(eye, (Vec3(x, y, z) - eye).unit()), seen)
+
+    @Test fun heightCanBeTakenStraightUpFromACorner() {
+        tap(0f, 0f, 0f); tap(4f, 0f, 0f)
+        // About level, then up at the ceiling, and slightly off to one side.
+        assertEquals(1.4f, (aimAt(4f, 1.4f, 0f) as RoomCapture.Aim.Up).position.y, 0.01f)
+        val top = aimAt(4.05f, 2.5f, 0.05f, Vec3(4f, 2.5f, 0f)) as RoomCapture.Aim.Up
+        assertEquals(4f, top.position.x, 0f)
+        assertEquals(Placed.YES, capture.place(top))
+        assertEquals(2.5f, capture.height, 0.05f)
+        assertEquals(Corner(4f, 0f), capture.heightCorner)
+        // Corners go on as before, and closing skips the height.
+        tap(4f, 0f, 3f); tap(0f, 0f, 3f)
+        assertEquals(Placed.YES, capture.close())
+        assertEquals(Step.OPENINGS, capture.step)
+
+        assertTrue(capture.undo()); assertEquals(Step.CORNERS, capture.step)
+        capture.undo(); capture.undo()
+        assertEquals(2, capture.corners.size)
+        assertTrue(capture.height > 0f)
+        capture.undo()
+        assertEquals(2, capture.corners.size)
+        assertEquals(0f, capture.height, 0f)
+        capture.undo()
+        assertEquals(1, capture.corners.size)
+    }
+
+    @Test fun aimIsNotCarriedThroughAWall() {
+        tap(0f, 0f, 0f)
+        // Up the wall at x = 4, the floor would only be met far outside the room.
+        assertNull(aimAt(4f, 1.2f, 1f, Vec3(4f, 1.2f, 1f)))
+        // A low box in front of a corner does not get in the way.
+        assertTrue(aimAt(4f, 0f, 0f, Vec3(3.4f, 0.4f, 0.4f)) is RoomCapture.Aim.Floor)
+    }
+
+    @Test fun floorInPlainViewPastACornerIsStillACorner() {
+        tap(3f, 0f, 1.4f)
+        assertTrue(aimAt(5f, 0f, 1.4f, Vec3(5f, 0f, 1.4f)) is RoomCapture.Aim.Floor)
+    }
+
+    @Test fun scalingChangesEveryLength() {
+        val room = Room("a", "R", 1, listOf(Corner(0f, 0f), Corner(4f, 0f), Corner(4f, 3f), Corner(0f, 3f)), 2f,
+            listOf(Opening(OpeningKind.WINDOW, 0, 1f, 1f, 1f, 0.5f))).scaled(1.1f)
+        assertEquals(12f * 1.21f, room.floorArea, 0.001f)
+        assertEquals(24f * 1.331f, room.volume, 0.001f)
+        assertEquals(Opening(OpeningKind.WINDOW, 0, 1.1f, 1.1f, 1.1f, 0.55f), room.openings.single())
+    }
 }

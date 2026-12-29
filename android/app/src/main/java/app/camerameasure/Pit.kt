@@ -38,6 +38,7 @@ object Pit {
 data class PitSize(val length: Float?, val width: Float?, val depth: Float) {
     /** Assumes straight sides and a flat bottom. */
     val volume: Float? get() = if (length != null && width != null) length * width * depth else null
+    fun scaled(k: Float) = PitSize(length?.times(k), width?.times(k), depth * k)
 }
 
 /**

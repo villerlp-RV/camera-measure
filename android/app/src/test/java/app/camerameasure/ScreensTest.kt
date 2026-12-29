@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.8", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.9", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -223,7 +223,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000)
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.8"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.9"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -240,6 +240,38 @@ class ScreensTest {
         val update = shadowOf(app.contentResolver).updateStatements.single()
         assertEquals(uri, update.uri)
         assertEquals(0, update.contentValues.getAsInteger("is_pending"))
+    }
+
+    @Test fun calibratingCorrectsEveryScreen() {
+        val tape = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
+        repeat(3) { tape.findViewById<View>(R.id.units).performClick() } // Inches.
+        tape.state = TapeState(2, false, 1f, Problem.NONE)
+        tape.showState()
+        val reading = tape.findViewById<TextView>(R.id.reading)
+        assertEquals("39.4", reading.text.toString())
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertNothingClipped(tape.window.decorView)
+        shot(tape.window.decorView, "tape-done")
+        tape.findViewById<View>(R.id.extra).performClick()
+        assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().isShowing)
+
+        tape.finishCalibrating(1f, "60")
+        tape.finishCalibrating(1f, "")
+        assertEquals("39.4", reading.text.toString())
+        tape.finishCalibrating(1f, "40.2")
+        assertEquals("40.2", reading.text.toString())
+        assertTrue(tape.caption(0).small.contains("+2.1%"))
+
+        val box = Robolectric.buildActivity(BoxActivity::class.java).create().start().visible().get()
+        box.state = BoxState(BoxCapture.Step.DONE, false, null, BoxSize(1f, 1f, 1f), Problem.NONE)
+        box.showState()
+        assertTrue(box.findViewById<TextView>(R.id.details).text.startsWith("Width 40.2 in\nDepth 40.2 in"))
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        assertTrue(home.findViewById<TextView>(R.id.version).text.contains("+2.1%"))
+
+        // Calibrating again starts from the AR length, not from the corrected one.
+        tape.finishCalibrating(1f, "39.4")
+        assertEquals("39.4", reading.text.toString())
     }
 
     @Test fun depthScreenFitsAtEveryStep() {
@@ -277,6 +309,16 @@ class ScreensTest {
             shadowOf(android.os.Looper.getMainLooper()).idle()
             assertNothingClipped(screen.window.decorView)
             shot(screen.window.decorView, "room-${step.name.lowercase()}")
+        }
+        for (rising in listOf(true, false)) {
+            screen.state = RoomState(corners = 2, aiming = rising, rising = rising, metres = 2.1f, problem = Problem.NONE)
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            if (rising) {
+                assertEquals("Set height", screen.findViewById<TextView>(R.id.primary).text.toString())
+                shot(screen.window.decorView, "room-rising")
+            }
         }
     }
 }

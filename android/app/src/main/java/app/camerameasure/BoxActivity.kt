@@ -40,7 +40,7 @@ class BoxActivity : ArActivity() {
     }
 
     override fun showState() {
-        val size = state.size
+        val size = state.size?.scaled(scale)
         binding.hint.setText(state.hint)
         showReading(state.metres)
         binding.readingRow.isVisible = size == null

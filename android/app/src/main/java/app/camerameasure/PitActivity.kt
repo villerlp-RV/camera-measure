@@ -41,9 +41,10 @@ class PitActivity : ArActivity() {
     }
 
     override fun showState() {
-        val length = state.size?.length
-        val width = state.size?.width
-        val volume = state.size?.volume
+        val size = state.size?.scaled(scale)
+        val length = size?.length
+        val width = size?.width
+        val volume = size?.volume
         val full = length != null && width != null && volume != null
         binding.hint.setText(state.hint)
         showReading(state.metres)
@@ -54,7 +55,7 @@ class PitActivity : ArActivity() {
                 R.string.pit_size,
                 unit.format(length),
                 unit.format(width),
-                unit.format(state.size?.depth ?: 0f),
+                unit.format(size.depth),
                 unit.formatDigVolume(volume),
             )
         }

@@ -68,7 +68,11 @@ class RoomActivity : ArActivity() {
         binding.primary.isEnabled = state.aiming
         binding.primary.setText(
             when {
-                step == RoomCapture.Step.CORNERS -> if (state.closes) R.string.close_room else R.string.add_corner
+                step == RoomCapture.Step.CORNERS -> when {
+                    state.closes -> R.string.close_room
+                    state.rising -> R.string.set_height
+                    else -> R.string.add_corner
+                }
                 step == RoomCapture.Step.HEIGHT -> R.string.set_height
                 state.openingStarted -> R.string.set_second_corner
                 else -> R.string.set_first_corner
@@ -109,7 +113,7 @@ class RoomActivity : ArActivity() {
             .setView(input)
             .setPositiveButton(R.string.set_height) { _, _ ->
                 val value = input.text.toString().replace(',', '.').toFloatOrNull()
-                if (value == null) explain(RoomCapture.Placed.TOO_SMALL) else renderer.enterHeight(unit.toMetres(value))
+                if (value == null) explain(RoomCapture.Placed.TOO_SMALL) else renderer.enterHeight(unit.toMetres(value) / scale)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -130,7 +134,7 @@ class RoomActivity : ArActivity() {
         renderer.finish(UUID.randomUUID().toString(), name, System.currentTimeMillis()) { room ->
             runOnUiThread {
                 try {
-                    store.save(room)
+                    store.save(room.scaled(scale))
                     startActivity(Intent(this, PlanActivity::class.java).putExtra(PlanActivity.EXTRA_ROOM, room.id))
                     finish()
                 } catch (_: IOException) {
