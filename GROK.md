@@ -5,9 +5,10 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 ## Status: version 1.4, read this first
 
 - **All four modes are built and work together in one installable app:** length, object, pit and room. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
+- The code is on the `main` branch.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
 - Already in place: autofocus, anchors, taps handled on the GL thread, no readings or taps while tracking is lost, a unit choice that is remembered, undo, a mode switcher, a lock pulse, slow-down and low-light hints, saved rooms, and an AR details panel.
-- **The next step is checking accuracy on a real phone**, not more features.
+- **The next step is checking accuracy on a real phone**, not more features. No readings have come back yet, so do not assume the app is accurate or suggest a correction factor.
 
 ## What it does
 
@@ -57,10 +58,30 @@ Saving objects and pits, pits with sloped sides or odd shapes, automatic room sc
 
 ## Phone checklist
 
-1. Something 4 to 12 inches away stays sharp.
-2. A placed point is still in the right spot after walking away and back.
-3. Covering the camera removes the reading and blocks taps.
-4. Three known lengths, each measured three times, compared with a tape measure.
+The user runs this. Do the length test first, because every mode uses the same tracking.
+
+1. **Lengths.** Measure about 12 in, 3 ft and 6 to 7 ft, three times each, placing both points again every time. Compare with a tape measure. Aim for within 1/2 in on the first two and within 1 in on the longest. These are targets, not proven results.
+2. **Focus.** Something 4 to 12 in away stays sharp.
+3. **Locked points.** A placed point is still in the right spot after walking away and back.
+4. **Lost tracking.** Cover the camera for about 5 seconds. The reading goes away and taps do nothing. A shorter cover may not show it, as the phone can coast on its motion sensors.
+
+Keep every reading rather than an average, because the pattern shows the cause:
+
+| Pattern | Likely cause |
+|---|---|
+| All off by about the same percentage | The phone's sense of scale |
+| All off by about the same amount | Points landing slightly off the aimed spot |
+| Scattered both ways | Weak tracking or unsteady taps |
+
+## Known limits
+
+- Expect errors of about half an inch at best. Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
+- Object mode measures width at the bottom, so it reads low on an object that is wider at the top.
+- Pit length and width are taken at the level of the first corner, so sloping ground throws them off.
+
+## Ideas not decided
+
+- Depth from any surface: tap a flat surface, then a second spot, and read how far in or out it is. This would suit truck beds, brackets and recesses in walls. The user has not asked for it yet.
 
 ## Files
 
