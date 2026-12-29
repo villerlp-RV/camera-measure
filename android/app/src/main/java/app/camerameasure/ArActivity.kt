@@ -51,6 +51,14 @@ fun ComponentActivity.fillScreen(padded: View) {
     }
 }
 
+/** What can be measured. The measuring screens switch between these. */
+enum class Mode(val screen: Class<out ArActivity>, val button: (ActivityArBinding) -> View) {
+    LENGTH(TapeActivity::class.java, { it.modeLength }),
+    OBJECT(BoxActivity::class.java, { it.modeObject }),
+    PIT(PitActivity::class.java, { it.modePit }),
+    ROOM(RoomActivity::class.java, { it.modeRoom }),
+}
+
 /** Camera permission, the ARCore session and the labels that follow lines. */
 abstract class ArActivity : ComponentActivity() {
 
@@ -85,6 +93,22 @@ abstract class ArActivity : ComponentActivity() {
             setOnClickListener { onAimTapped() }
         }
         binding.back.setOnClickListener { finish() }
+        for (mode in Mode.entries) {
+            val button = mode.button(binding)
+            button.isSelected = mode.screen == javaClass
+            button.setOnClickListener {
+                if (mode.screen != javaClass) {
+                    startActivity(Intent(this, mode.screen))
+                    finish()
+                }
+            }
+        }
+        binding.hint.setOnLongClickListener {
+            diagnosing = !diagnosing
+            showDiagnostics()
+            true
+        }
+        showDiagnostics()
         binding.units.setOnClickListener {
             unit = UnitSetting.next(this)
             showState()
@@ -94,6 +118,28 @@ abstract class ArActivity : ComponentActivity() {
 
     protected abstract fun onAimTapped()
     abstract fun showState()
+
+    /** Offers the other modes only before anything is placed, so a tap cannot lose a measurement. */
+    protected fun showModes(show: Boolean) {
+        binding.modes.isVisible = show
+    }
+
+    private fun showDiagnostics() {
+        binding.diagnostics.isVisible = diagnosing
+        renderer.onDiagnostics = if (diagnosing) { report -> runOnUiThread { showDiagnostics(report) } } else null
+    }
+
+    internal fun showDiagnostics(report: Diagnostics) {
+        binding.diagnostics.text = getString(
+            R.string.diagnostics,
+            report.tracking,
+            report.surfaces,
+            report.hit,
+            report.metres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
+            getString(if (report.autofocus) R.string.on else R.string.off),
+            getString(if (report.depth) R.string.on else R.string.off),
+        )
+    }
 
     protected fun showReading(metres: Float?) {
         binding.reading.text = metres?.let(unit::value) ?: getString(R.string.no_reading)
@@ -231,5 +277,10 @@ abstract class ArActivity : ComponentActivity() {
         binding.messageAction.isVisible = action != null
         if (action != null) binding.messageAction.setText(action)
         binding.messageAction.setOnClickListener { onAction() }
+    }
+
+    private companion object {
+        /** Kept while the app is open, so it stays on when changing modes. */
+        var diagnosing = false
     }
 }

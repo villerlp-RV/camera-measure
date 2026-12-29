@@ -55,8 +55,11 @@ class RoomRenderer(
         if (anchor == null) {
             anchor = floorHit?.createAnchor() ?: return@onNextFrame
             capture.place(RoomCapture.Aim.Floor(Vec3(0f, 0f, 0f), closes = false))
+            confirmLock()
         } else {
-            report(capture.place(aim))
+            val result = capture.place(aim)
+            if (result == RoomCapture.Placed.YES) confirmLock()
+            report(result)
         }
         aim = null
     }

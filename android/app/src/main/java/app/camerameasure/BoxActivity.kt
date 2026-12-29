@@ -28,6 +28,8 @@ class BoxActivity : ArActivity() {
         }
         binding.secondary.setText(R.string.undo)
         binding.secondary.setOnClickListener { renderer.undo() }
+        binding.extra.setText(R.string.start_over)
+        binding.extra.setOnClickListener { renderer.clear() }
         showState()
     }
 
@@ -53,6 +55,8 @@ class BoxActivity : ArActivity() {
             )
         }
         binding.secondary.isVisible = state.step != BoxCapture.Step.FIRST
+        binding.extra.isVisible = state.step == BoxCapture.Step.HEIGHT || state.step == BoxCapture.Step.DEPTH
+        showModes(state.step == BoxCapture.Step.FIRST)
         binding.primary.isEnabled = state.aiming || state.step == BoxCapture.Step.DONE
         binding.primary.setText(
             when (state.step) {

@@ -28,8 +28,9 @@ class PitActivity : ArActivity() {
         }
         binding.secondary.setText(R.string.undo)
         binding.secondary.setOnClickListener { renderer.undo() }
-        binding.extra.setText(R.string.depth_only)
-        binding.extra.setOnClickListener { renderer.depthOnly() }
+        binding.extra.setOnClickListener {
+            if (state.step == PitCapture.Step.LENGTH) renderer.depthOnly() else renderer.clear()
+        }
         showState()
     }
 
@@ -58,7 +59,9 @@ class PitActivity : ArActivity() {
             )
         }
         binding.secondary.isVisible = state.step != PitCapture.Step.CORNER
-        binding.extra.isVisible = state.step == PitCapture.Step.LENGTH
+        binding.extra.isVisible = state.step != PitCapture.Step.CORNER && state.step != PitCapture.Step.DONE
+        binding.extra.setText(if (state.step == PitCapture.Step.LENGTH) R.string.depth_only else R.string.start_over)
+        showModes(state.step == PitCapture.Step.CORNER)
         binding.primary.isEnabled = state.aiming || state.step == PitCapture.Step.DONE
         binding.primary.setText(
             when (state.step) {

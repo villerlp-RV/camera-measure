@@ -46,8 +46,13 @@ class BoxRenderer(
             val at = found.hitPose
             anchor = found.trackable.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz()))
             capture.start()
-        } else if (capture.place(aim) == BoxCapture.Placed.TOO_SMALL) {
-            onTooSmall()
+            confirmLock()
+        } else {
+            when (capture.place(aim)) {
+                BoxCapture.Placed.YES -> confirmLock()
+                BoxCapture.Placed.TOO_SMALL -> onTooSmall()
+                BoxCapture.Placed.NOT_AIMED -> Unit
+            }
         }
         aim = null
     }

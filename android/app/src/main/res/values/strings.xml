@@ -5,7 +5,6 @@
     <string name="set_point_1">Set point 1</string>
     <string name="set_point_2">Set point 2</string>
     <string name="new_measurement">New measurement</string>
-    <string name="redo">Redo</string>
     <string name="units">Units</string>
     <string name="open_settings">Open settings</string>
     <string name="try_again">Try again</string>
@@ -114,4 +113,13 @@
     <string name="pit_size">Length %1$s\nWidth %2$s\nDepth %3$s\nVolume %4$s</string>
     <string name="set_length">Set length</string>
     <string name="depth_only">Depth only</string>
+
+    <string name="mode_length">Length</string>
+    <string name="mode_object">Object</string>
+    <string name="mode_pit">Pit</string>
+    <string name="mode_room">Room</string>
+    <string name="start_over">Start over</string>
+    <string name="on">on</string>
+    <string name="off">off</string>
+    <string name="diagnostics">AR %1$s\nSurfaces %2$d, aim %3$s %4$s\nAutofocus %5$s, depth %6$s</string>
 </resources>

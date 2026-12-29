@@ -4,6 +4,7 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import com.google.ar.core.Camera
+import com.google.ar.core.Config
 import com.google.ar.core.Coordinates2d
 import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
@@ -34,6 +35,16 @@ enum class Problem(val hint: Int) {
 /** A measurement to show just above a line. */
 data class LineLabel(val line: ScreenLine, val metres: Float, val strong: Boolean)
 
+/** What AR is doing, for finding out why a reading is off. */
+data class Diagnostics(
+    val tracking: String,
+    val surfaces: Int,
+    val hit: String,
+    val metres: Float?,
+    val autofocus: Boolean,
+    val depth: Boolean,
+)
+
 /**
  * Shows the camera image and runs once per camera frame on the GL thread.
  * Subclasses decide what is measured and draw it.
@@ -43,6 +54,11 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 
     @Volatile var session: Session? = null
     @Volatile var displayRotation = 0
+
+    /** Called a few times a second on the GL thread while set. */
+    @Volatile var onDiagnostics: ((Diagnostics) -> Unit)? = null
+    private var diagnosedAt = 0L
+    private var lockedAt = 0L
 
     private val actions = ConcurrentLinkedQueue<() -> Unit>()
     private var lastLabels: List<LineLabel> = emptyList()
@@ -114,6 +130,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         )
         background.draw()
 
+        diagnose(session, frame)
         val camera = frame.camera
         if (camera.trackingState != TrackingState.TRACKING) {
             lose(camera.problem())
@@ -121,6 +138,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         }
         shapes.begin(width, height)
         val labels = onTracking(frame, camera.view())
+        drawLock()
         shapes.end()
         showLabels(labels)
     }
@@ -165,6 +183,45 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         is DepthPoint -> true
         is Point -> target.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL
         else -> false
+    }
+
+    /** Shows a short pulse, so it is clear that a tap was taken. */
+    protected fun confirmLock() {
+        lockedAt = System.nanoTime()
+    }
+
+    private fun drawLock() {
+        val progress = (System.nanoTime() - lockedAt) / LOCK_NANOS
+        if (lockedAt == 0L || progress >= 1f) return
+        val radius = (20f + 26f * progress) * density
+        shapes.ring(ScreenPoint(width / 2f, height / 2f), radius - 7f * (1f - progress) * density, radius, GREEN)
+    }
+
+    private fun diagnose(session: Session, frame: Frame) {
+        val report = onDiagnostics ?: return
+        val now = System.nanoTime()
+        if (now - diagnosedAt < DIAGNOSE_NANOS) return
+        diagnosedAt = now
+        val camera = frame.camera
+        val tracking = camera.trackingState == TrackingState.TRACKING
+        val hit = if (tracking) surfaces(frame).firstOrNull() else null
+        val config = session.config
+        report(
+            Diagnostics(
+                tracking = if (tracking) "TRACKING" else "${camera.trackingState} ${camera.trackingFailureReason}",
+                surfaces = session.getAllTrackables(Plane::class.java)
+                    .count { it.trackingState == TrackingState.TRACKING && it.subsumedBy == null },
+                hit = when (hit?.trackable) {
+                    null -> "none"
+                    is Plane -> "plane"
+                    is DepthPoint -> "depth"
+                    else -> "point"
+                },
+                metres = hit?.distance,
+                autofocus = config.focusMode == Config.FocusMode.AUTO,
+                depth = config.depthMode != Config.DepthMode.DISABLED,
+            ),
+        )
     }
 
     /** The ring that marks the exact centre of the view. */
@@ -218,6 +275,8 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     }
 
     protected companion object {
+        private const val LOCK_NANOS = 350_000_000f
+        private const val DIAGNOSE_NANOS = 250_000_000L
         private const val PLANE_MARGIN_METRES = 0.03f
         val GREEN = floatArrayOf(0.29f, 0.87f, 0.5f, 1f)
         val AMBER = floatArrayOf(0.98f, 0.75f, 0.14f, 1f)

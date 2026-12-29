@@ -37,7 +37,17 @@ class TapeRenderer(
     private var hit: HitResult? = null
     private var lastState: TapeState? = null
 
-    fun placePoint() = onNextFrame { if (anchors.size < 2) hit?.let { anchors += it.createAnchor() } }
+    fun placePoint() = onNextFrame { 
+        if (anchors.size < 2) {
+            hit?.let {
+                anchors += it.createAnchor()
+                confirmLock()
+            }
+        }
+    }
+
+    /** Takes back the last point. */
+    fun undo() = onNextFrame { anchors.removeLastOrNull()?.detach() }
 
     fun clear() = onNextFrame(::clearAnchors)
 

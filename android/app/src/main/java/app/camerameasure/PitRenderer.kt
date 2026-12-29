@@ -48,8 +48,13 @@ class PitRenderer(
             val at = found.hitPose
             ground = session?.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz())) ?: return@onNextFrame
             capture.start()
-        } else if (capture.place(aim) == PitCapture.Placed.TOO_SMALL) {
-            onTooSmall()
+            confirmLock()
+        } else {
+            when (capture.place(aim)) {
+                PitCapture.Placed.YES -> confirmLock()
+                PitCapture.Placed.TOO_SMALL -> onTooSmall()
+                PitCapture.Placed.NOT_AIMED -> Unit
+            }
         }
         aim = null
     }

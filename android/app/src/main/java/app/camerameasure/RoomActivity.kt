@@ -61,6 +61,7 @@ class RoomActivity : ArActivity() {
         val step = state.step
         val openings = step == RoomCapture.Step.OPENINGS
         confirmExit.isEnabled = state.corners > 0
+        showModes(state.corners == 0)
         binding.hint.setText(state.hint)
         showReading(state.metres)
         binding.secondary.isVisible = state.corners > 0

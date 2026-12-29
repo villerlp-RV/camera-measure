@@ -138,7 +138,7 @@ class ScreensTest {
             screen.showState()
             shadowOf(android.os.Looper.getMainLooper()).idle()
             assertNothingClipped(screen.window.decorView)
-            assertEquals(step == PitCapture.Step.LENGTH, extra.visibility == View.VISIBLE)
+            assertEquals(step != PitCapture.Step.CORNER && step != PitCapture.Step.DONE, extra.visibility == View.VISIBLE)
             if (aiming) shot(screen.window.decorView, "pit-${step.name.lowercase()}")
         }
         val details = screen.findViewById<TextView>(R.id.details)
@@ -146,6 +146,32 @@ class ScreensTest {
         screen.state = PitState(PitCapture.Step.DONE, false, 1.83f, PitSize(null, null, 1.83f), Problem.NONE)
         screen.showState()
         assertEquals(View.GONE, details.visibility)
+    }
+
+    @Test fun modesSwitchOnlyBeforeAnythingIsPlaced() {
+        val tape = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
+        val modes = tape.findViewById<View>(R.id.modes)
+        assertEquals(View.VISIBLE, modes.visibility)
+        assertTrue(tape.findViewById<View>(R.id.modeLength).isSelected)
+        tape.findViewById<View>(R.id.hint).performLongClick()
+        tape.showDiagnostics(Diagnostics("PAUSED INSUFFICIENT_FEATURES", 12, "plane", 1.234f, true, true))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertNothingClipped(tape.window.decorView)
+        shot(tape.window.decorView, "tape-start")
+        tape.findViewById<View>(R.id.hint).performLongClick()
+        assertEquals(View.GONE, tape.findViewById<View>(R.id.diagnostics).visibility)
+
+        for (placed in 1..2) {
+            tape.state = TapeState(placed, true, 0.5f, Problem.NONE)
+            tape.showState()
+            assertEquals(View.GONE, modes.visibility)
+            assertEquals(View.VISIBLE, tape.findViewById<View>(R.id.secondary).visibility)
+        }
+        tape.findViewById<View>(R.id.modeLength).performClick()
+        assertNull(shadowOf(tape).nextStartedActivity)
+        tape.findViewById<View>(R.id.modePit).performClick()
+        assertEquals(PitActivity::class.java.name, shadowOf(tape).nextStartedActivity.component?.className)
+        assertTrue(tape.isFinishing)
     }
 
     @Test fun roomScreenFitsAtEveryStep() {

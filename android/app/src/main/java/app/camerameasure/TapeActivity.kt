@@ -22,8 +22,8 @@ class TapeActivity : ArActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding.primary.setOnClickListener { if (state.done) renderer.clear() else onAimTapped() }
-        binding.secondary.setText(R.string.redo)
-        binding.secondary.setOnClickListener { renderer.clear() }
+        binding.secondary.setText(R.string.undo)
+        binding.secondary.setOnClickListener { renderer.undo() }
         showState()
     }
 
@@ -36,7 +36,8 @@ class TapeActivity : ArActivity() {
     override fun showState() {
         binding.hint.setText(state.hint)
         showReading(state.metres)
-        binding.secondary.isVisible = state.placed == 1
+        binding.secondary.isVisible = state.placed > 0
+        showModes(state.placed == 0)
         binding.primary.isEnabled = state.done || state.aiming
         binding.primary.setText(
             when (state.placed) {
