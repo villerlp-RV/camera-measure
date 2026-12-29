@@ -1,0 +1,127 @@
+package app.camerameasure
+
+import android.app.Application
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.graphics.createBitmap
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
+class ScreensTest {
+    private val app = ApplicationProvider.getApplicationContext<Application>()
+    private val room = Room(
+        "id1", "Kitchen", 1_700_000_000_000,
+        listOf(0f to 0f, 4f to 0f, 4f to 1.5f, 2.4f to 1.5f, 2.4f to 3f, 0f to 3f).map { Corner(it.first, it.second) },
+        2.5f,
+        listOf(Opening(OpeningKind.DOOR, 5, 0.4f, 0.9f, 0f, 2f), Opening(OpeningKind.WINDOW, 0, 1f, 1.5f, 0.9f, 1.2f)),
+    )
+
+    private fun shot(view: View, name: String) {
+        val bitmap = createBitmap(view.width, view.height)
+        view.draw(Canvas(bitmap))
+        save(bitmap, name)
+    }
+
+    private fun save(bitmap: Bitmap, name: String) {
+        val folder = File("build/screens").apply { mkdirs() }
+        File(folder, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun assertNothingClipped(view: View) {
+        if (view.visibility != View.VISIBLE) return
+        if (view is TextView && view.layout != null && view.ellipsize == null) {
+            assertTrue("clipped: ${view.text}", view.layout.height <= view.height)
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) assertNothingClipped(view.getChildAt(i))
+    }
+
+    @Test fun savedRoomSurvives() {
+        val store = RoomStore(app)
+        store.save(room)
+        assertEquals(room, store.find("id1"))
+        assertEquals(listOf(room), store.all())
+        File(app.filesDir, "rooms/broken.json").writeText("{")
+        assertEquals(1, store.all().size)
+        store.delete("id1")
+        assertNull(store.find("id1"))
+    }
+
+    @Test fun homeListsRooms() {
+        RoomStore(app).save(room)
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val rooms = home.findViewById<ViewGroup>(R.id.rooms)
+        assertEquals(1, rooms.childCount)
+        assertNothingClipped(home.window.decorView)
+        shot(home.window.decorView, "home")
+        rooms.getChildAt(0).performClick()
+        assertEquals(PlanActivity::class.java.name, shadowOf(home).nextStartedActivity.component?.className)
+    }
+
+    @Test fun planShowsBothViewsAndFigures() {
+        RoomStore(app).save(room)
+        val intent = Intent(app, PlanActivity::class.java).putExtra(PlanActivity.EXTRA_ROOM, "id1")
+        val plan = Robolectric.buildActivity(PlanActivity::class.java, intent).setup().get()
+        assertEquals(6, plan.findViewById<ViewGroup>(R.id.figures).childCount)
+        assertNothingClipped(plan.window.decorView)
+        shot(plan.window.decorView, "plan")
+        plan.findViewById<View>(R.id.solid).performClick()
+        shot(plan.window.decorView, "plan3d")
+    }
+
+    @Test fun missingRoomClosesThePlan() {
+        val plan = Robolectric.buildActivity(PlanActivity::class.java).create().get()
+        assertTrue(plan.isFinishing)
+    }
+
+    @Test fun sharedPictureIsMade() {
+        val file = PlanExport(app).picture(room, LengthUnit.M)
+        assertTrue(file.length() > 10_000)
+        file.copyTo(File("build/screens/sheet.png").apply { parentFile?.mkdirs() }, overwrite = true)
+    }
+
+    @Test fun tapeLabelSitsAboveTheLine() {
+        val tape = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
+        tape.state = TapeState(placed = 1, aiming = true, metres = 0.842f, problem = Problem.NONE)
+        tape.showState()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val line = ScreenLine(ScreenPoint(140f, 980f), ScreenPoint(390f, 844f))
+        tape.showLabels(listOf(LineLabel(line, 0.842f, true)))
+        val label = tape.findViewById<ViewGroup>(R.id.labels).getChildAt(0) as TextView
+        assertEquals("84.2 cm", label.text.toString())
+        assertEquals(View.VISIBLE, label.visibility)
+        assertTrue(label.translationY + label.measuredHeight / 2f < 912f)
+        assertNothingClipped(tape.window.decorView)
+        label.layout(0, 0, label.measuredWidth, label.measuredHeight)
+        shot(tape.window.decorView, "tape")
+        tape.showLabels(emptyList())
+        assertEquals(View.INVISIBLE, label.visibility)
+    }
+
+    @Test fun roomScreenFitsAtEveryStep() {
+        val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
+        for (step in RoomCapture.Step.entries) {
+            screen.state = RoomState(step = step, corners = 4, aiming = true, metres = 2.5f, problem = Problem.NONE)
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            shot(screen.window.decorView, "room-${step.name.lowercase()}")
+        }
+    }
+}

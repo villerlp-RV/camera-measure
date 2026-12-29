@@ -1,0 +1,235 @@
+package app.camerameasure
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.opengl.GLSurfaceView
+import android.os.Bundle
+import android.provider.Settings
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.WindowManager
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.edit
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import app.camerameasure.databinding.ActivityArBinding
+import com.google.ar.core.ArCoreApk
+import com.google.ar.core.Config
+import com.google.ar.core.Session
+import com.google.ar.core.exceptions.CameraNotAvailableException
+import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException
+import com.google.ar.core.exceptions.UnavailableException
+import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
+
+/** The length unit chosen last, shared by every screen. */
+object UnitSetting {
+    private const val KEY = "unit"
+    private fun preferences(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    fun get(context: Context) = LengthUnit.named(preferences(context).getString(KEY, null), LengthUnit.CM)
+    fun next(context: Context): LengthUnit =
+        get(context).next().also { unit -> preferences(context).edit { putString(KEY, unit.name) } }
+}
+
+fun ComponentActivity.fillScreen(padded: View) {
+    enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+    ViewCompat.setOnApplyWindowInsetsListener(padded) { view, insets ->
+        val bars = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
+        )
+        view.updatePadding(bars.left, bars.top, bars.right, bars.bottom)
+        insets
+    }
+}
+
+/** Camera permission, the ARCore session and the labels that follow lines. */
+abstract class ArActivity : ComponentActivity() {
+
+    protected lateinit var binding: ActivityArBinding
+        private set
+    protected abstract val renderer: ArRenderer
+    protected var unit = LengthUnit.CM
+        private set
+
+    private var session: Session? = null
+    private var installRequested = false
+    private var permissionAsked = false
+    private var labels: List<LineLabel> = emptyList()
+    private val labelViews = mutableListOf<TextView>()
+
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* onResume follows */ }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        binding = ActivityArBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        fillScreen(binding.controls)
+        unit = UnitSetting.get(this)
+
+        binding.surface.apply {
+            preserveEGLContextOnPause = true
+            setEGLContextClientVersion(2)
+            setEGLConfigChooser(8, 8, 8, 8, 16, 0)
+            setRenderer(renderer)
+            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            setOnClickListener { onAimTapped() }
+        }
+        binding.back.setOnClickListener { finish() }
+        binding.units.setOnClickListener {
+            unit = UnitSetting.next(this)
+            showState()
+            layoutLabels()
+        }
+    }
+
+    protected abstract fun onAimTapped()
+    abstract fun showState()
+
+    protected fun showReading(metres: Float?) {
+        binding.reading.text = metres?.let(unit::value) ?: getString(R.string.no_reading)
+        binding.readingUnit.text = unit.label
+    }
+
+    protected fun tick() {
+        binding.root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            if (!permissionAsked) {
+                permissionAsked = true
+                permission.launch(Manifest.permission.CAMERA)
+            } else {
+                showMessage(R.string.error_permission, R.string.open_settings) {
+                    startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                    )
+                }
+            }
+            return
+        }
+        val session = session ?: createSession() ?: return
+        try {
+            session.resume()
+        } catch (_: CameraNotAvailableException) {
+            showMessage(R.string.hint_camera_busy, R.string.try_again) { recreate() }
+            return
+        }
+        binding.message.isVisible = false
+        @Suppress("DEPRECATION")
+        renderer.displayRotation = windowManager.defaultDisplay.rotation
+        renderer.session = session
+        binding.surface.onResume()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // The drawing thread must stop before the session does.
+        binding.surface.onPause()
+        session?.pause()
+    }
+
+    override fun onDestroy() {
+        renderer.session = null
+        session?.close()
+        session = null
+        super.onDestroy()
+    }
+
+    private fun createSession(): Session? {
+        try {
+            if (ArCoreApk.getInstance().requestInstall(this, !installRequested) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) {
+                // Google Play opens, and onResume runs again afterwards.
+                installRequested = true
+                return null
+            }
+            val created = Session(this)
+            created.configure(
+                Config(created).apply {
+                    // ARCore keeps focus fixed unless told otherwise, which blurs anything close.
+                    focusMode = Config.FocusMode.AUTO
+                    updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
+                    planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
+                    lightEstimationMode = Config.LightEstimationMode.DISABLED
+                    if (created.isDepthModeSupported(Config.DepthMode.AUTOMATIC)) {
+                        depthMode = Config.DepthMode.AUTOMATIC
+                    }
+                },
+            )
+            session = created
+            return created
+        } catch (_: UnavailableDeviceNotCompatibleException) {
+            showMessage(R.string.error_unsupported, null) {}
+        } catch (_: UnavailableUserDeclinedInstallationException) {
+            showMessage(R.string.error_declined, R.string.try_again) {
+                installRequested = false
+                recreate()
+            }
+        } catch (_: UnavailableException) {
+            showMessage(R.string.error_start, R.string.try_again) { recreate() }
+        }
+        return null
+    }
+
+    fun showLabels(labels: List<LineLabel>) {
+        this.labels = labels
+        layoutLabels()
+    }
+
+    /** Keeps each measurement just above its line. */
+    private fun layoutLabels() {
+        while (labelViews.size < labels.size) {
+            val view = layoutInflater.inflate(R.layout.line_label, binding.labels, false) as TextView
+            binding.labels.addView(view)
+            labelViews += view
+        }
+        val density = resources.displayMetrics.density
+        val margin = 8 * density
+        val area = LabelArea(
+            margin,
+            binding.top.bottom + margin,
+            binding.root.width - margin,
+            binding.panel.top - margin,
+        )
+        val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        labelViews.forEachIndexed { i, view ->
+            val label = labels.getOrNull(i)
+            if (label == null) {
+                view.visibility = View.INVISIBLE
+                return@forEachIndexed
+            }
+            view.text = unit.format(label.metres)
+            view.textSize = if (label.strong) 24f else 15f
+            view.measure(unspecified, unspecified)
+            val w = view.measuredWidth.toFloat()
+            val h = view.measuredHeight.toFloat()
+            val center = LabelPlacement.above(label.line, w, h, 12 * density, area)
+            if (center == null) {
+                view.visibility = View.INVISIBLE
+                return@forEachIndexed
+            }
+            view.visibility = View.VISIBLE
+            view.translationX = center.x - w / 2f
+            view.translationY = center.y - h / 2f
+        }
+    }
+
+    private fun showMessage(text: Int, action: Int?, onAction: () -> Unit) {
+        binding.message.isVisible = true
+        binding.messageText.setText(text)
+        binding.messageAction.isVisible = action != null
+        if (action != null) binding.messageAction.setText(action)
+        binding.messageAction.setOnClickListener { onAction() }
+    }
+}

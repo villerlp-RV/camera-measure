@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Camera Measure</string>
+    <string name="no_reading">--</string>
+    <string name="set_point_1">Set point 1</string>
+    <string name="set_point_2">Set point 2</string>
+    <string name="new_measurement">New measurement</string>
+    <string name="redo">Redo</string>
+    <string name="units">Units</string>
+    <string name="open_settings">Open settings</string>
+    <string name="try_again">Try again</string>
+
+    <string name="hint_starting">Finding your position. Move the phone slowly from side to side.</string>
+    <string name="hint_no_surface_first">Aim at a surface and move the phone slowly from side to side.</string>
+    <string name="hint_no_surface_second">Point 1 is locked. Aim at a surface to continue the line.</string>
+    <string name="hint_first">Aim the ring at the first end, then tap.</string>
+    <string name="hint_second">Point 1 is locked. Aim the ring at the other end, then tap.</string>
+    <string name="hint_done">Both points are locked.</string>
+    <string name="hint_too_dark">It is too dark here. Turn on a light.</string>
+    <string name="hint_too_fast">Move the phone more slowly.</string>
+    <string name="hint_too_plain">This surface is too plain to follow. Aim at something with more detail.</string>
+    <string name="hint_camera_busy">Another app is using the camera. Close it and try again.</string>
+
+    <string name="error_permission">Camera Measure needs the camera to measure. Allow camera access in Settings.</string>
+    <string name="error_unsupported">This phone does not support Google\'s AR service, which Camera Measure needs to measure.</string>
+    <string name="error_declined">Camera Measure needs Google Play Services for AR to measure.</string>
+    <string name="error_start">AR could not start. Update Google Play Services for AR, then try again.</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="undo">Undo</string>
+    <string name="tape_title">Measure a length</string>
+    <string name="tape_body">Lock two points and read the distance between them.</string>
+    <string name="room_title">Measure a room</string>
+    <string name="room_body">Mark the corners, height, doors and windows to make a floor plan.</string>
+    <string name="saved_rooms">Saved rooms</string>
+    <string name="no_rooms">Rooms you measure are kept here, on this phone.</string>
+    <string name="room_details">%1$s · %2$s</string>
+    <string name="room_number">Room %1$d</string>
+
+    <string name="room_find_floor">Point at the floor and move the phone slowly from side to side.</string>
+    <string name="room_first_corner">Aim the ring at a corner where the walls meet the floor, then tap.</string>
+    <string name="room_aim_floor">Aim lower, at the foot of the wall.</string>
+    <string name="room_next_corner">Go around the room. Aim at the next corner on the floor, then tap.</string>
+    <string name="room_next_or_close">Aim at the next corner, or go back to the first one to close the room.</string>
+    <string name="room_close">This is the first corner. Tap to close the room.</string>
+    <string name="room_height">Aim at the top edge of any wall, then tap to set the height.</string>
+    <string name="room_door">Add a door: aim at one top corner and tap. Save the room when you are done.</string>
+    <string name="room_window">Add a window: aim at one corner and tap. Save the room when you are done.</string>
+    <string name="room_opening_end">Aim at the opposite corner, then tap.</string>
+    <string name="add_corner">Add corner</string>
+    <string name="close_room">Close room</string>
+    <string name="set_height">Set height</string>
+    <string name="type_height">Type the height</string>
+    <string name="height_in">Height in %1$s</string>
+    <string name="set_first_corner">Start here</string>
+    <string name="set_second_corner">Finish here</string>
+    <string name="save_room">Save room</string>
+    <string name="door">Door</string>
+    <string name="window">Window</string>
+    <string name="reject_too_close">That is too close to another corner.</string>
+    <string name="reject_walls_cross">Two walls cross. Undo the last corner and place it again.</string>
+    <string name="reject_too_small">That size cannot be right. Try again.</string>
+    <string name="save_failed">The room could not be saved. Free some space on the phone and try again.</string>
+    <string name="leave_title">Leave without saving?</string>
+    <string name="leave_message">The room you are measuring will be lost.</string>
+    <string name="leave">Leave</string>
+    <string name="keep_measuring">Keep measuring</string>
+
+    <string name="view_plan">Plan</string>
+    <string name="view_3d">3D</string>
+    <string name="drawing">Drawing of the room</string>
+    <string name="floor_area">Floor area</string>
+    <string name="perimeter">Perimeter</string>
+    <string name="height">Height</string>
+    <string name="wall_area">Wall area</string>
+    <string name="volume">Volume</string>
+    <string name="openings">Openings</string>
+    <string name="openings_count">Doors: %1$d, windows: %2$d</string>
+    <string name="share_pdf">Share PDF</string>
+    <string name="share_picture">Share picture</string>
+    <string name="share_failed">The file could not be made. Free some space on the phone and try again.</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_message">This cannot be undone.</string>
+    <string name="sheet_note">Measured with a phone camera. Check with a tape measure before ordering or cutting. Wall area leaves out doors and windows.</string>
+</resources>

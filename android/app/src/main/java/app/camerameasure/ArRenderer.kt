@@ -1,0 +1,199 @@
+package app.camerameasure
+
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import com.google.ar.core.Camera
+import com.google.ar.core.Coordinates2d
+import com.google.ar.core.Frame
+import com.google.ar.core.Pose
+import com.google.ar.core.Session
+import com.google.ar.core.TrackingFailureReason
+import com.google.ar.core.TrackingState
+import com.google.ar.core.exceptions.CameraNotAvailableException
+import java.nio.FloatBuffer
+import java.util.concurrent.ConcurrentLinkedQueue
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+
+/** Why no position is available right now. */
+enum class Problem(val hint: Int) {
+    NONE(0),
+    STARTING(R.string.hint_starting),
+    TOO_DARK(R.string.hint_too_dark),
+    TOO_FAST(R.string.hint_too_fast),
+    TOO_PLAIN(R.string.hint_too_plain),
+    CAMERA_BUSY(R.string.hint_camera_busy),
+}
+
+/** A measurement to show just above a line. */
+data class LineLabel(val line: ScreenLine, val metres: Float, val strong: Boolean)
+
+/**
+ * Shows the camera image and runs once per camera frame on the GL thread.
+ * Subclasses decide what is measured and draw it.
+ */
+abstract class ArRenderer(protected val density: Float, private val onLabels: (List<LineLabel>) -> Unit) :
+    GLSurfaceView.Renderer {
+
+    @Volatile var session: Session? = null
+    @Volatile var displayRotation = 0
+
+    private val actions = ConcurrentLinkedQueue<() -> Unit>()
+    private var lastLabels: List<LineLabel> = emptyList()
+    private var textureSession: Session? = null
+    private var geometryChanged = true
+    private var lastRotation = -1
+    private lateinit var background: CameraBackground
+    protected lateinit var shapes: ShapeRenderer
+        private set
+    protected var width = 1
+        private set
+    protected var height = 1
+        private set
+
+    /** Runs [action] on the GL thread while the next frame is being handled. */
+    protected fun onNextFrame(action: () -> Unit) {
+        actions += action
+    }
+
+    /** Draws the measurement and returns the labels to show. */
+    protected abstract fun onTracking(frame: Frame, view: View): List<LineLabel>
+    protected abstract fun onNotTracking(problem: Problem)
+
+    /** The camera for one frame: where things appear, and where the centre points. */
+    protected class View(val projector: Projector, val center: Ray)
+
+    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        background = CameraBackground()
+        shapes = ShapeRenderer()
+        textureSession = null
+    }
+
+    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+        this.width = width
+        this.height = height
+        geometryChanged = true
+        GLES20.glViewport(0, 0, width, height)
+    }
+
+    override fun onDrawFrame(gl: GL10?) {
+        GLES20.glClearColor(0f, 0f, 0f, 1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        val session = session ?: return
+
+        if (textureSession !== session) {
+            session.setCameraTextureName(background.textureId)
+            textureSession = session
+            geometryChanged = true
+        }
+        if (geometryChanged || lastRotation != displayRotation) {
+            session.setDisplayGeometry(displayRotation, width, height)
+            lastRotation = displayRotation
+            geometryChanged = false
+        }
+
+        val frame = try {
+            session.update()
+        } catch (_: CameraNotAvailableException) {
+            lose(Problem.CAMERA_BUSY)
+            return
+        }
+        if (frame.timestamp == 0L) return
+
+        frame.transformCoordinates2d(
+            Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,
+            background.corners.rewind() as FloatBuffer,
+            Coordinates2d.TEXTURE_NORMALIZED,
+            background.textureCorners.rewind() as FloatBuffer,
+        )
+        background.draw()
+
+        val camera = frame.camera
+        if (camera.trackingState != TrackingState.TRACKING) {
+            lose(camera.problem())
+            return
+        }
+        shapes.begin(width, height)
+        val labels = onTracking(frame, camera.view())
+        shapes.end()
+        showLabels(labels)
+    }
+
+    protected fun runActions() {
+        while (true) (actions.poll() ?: return)()
+    }
+
+    private fun lose(problem: Problem) {
+        // Taps made while the position is unknown must not land somewhere later.
+        actions.clear()
+        onNotTracking(problem)
+        showLabels(emptyList())
+    }
+
+    private fun showLabels(labels: List<LineLabel>) {
+        if (labels == lastLabels) return
+        lastLabels = labels
+        onLabels(labels)
+    }
+
+    /** The ring that marks the exact centre of the view. */
+    protected fun drawAim(found: Boolean) {
+        val center = ScreenPoint(width / 2f, height / 2f)
+        val color = if (found) WHITE else FAINT
+        shapes.ring(center, 17f * density, 20f * density, color)
+        shapes.ring(center, 0f, 2.5f * density, color)
+    }
+
+    protected fun drawPoint(projector: Projector, position: Vec3) {
+        projector.point(position)?.let {
+            shapes.ring(it, 0f, 9f * density, DARK)
+            shapes.ring(it, 0f, 7f * density, GREEN)
+        }
+    }
+
+    protected fun drawLine(line: ScreenLine?, color: FloatArray = GREEN, thickness: Float = 4f) {
+        if (line != null) shapes.line(line, thickness * density, color)
+    }
+
+    private fun Camera.view(): View {
+        val projection = FloatArray(16)
+        val view = FloatArray(16)
+        val both = FloatArray(16)
+        getProjectionMatrix(projection, 0, 0.01f, 100f)
+        getViewMatrix(view, 0)
+        Matrix.multiplyMM(both, 0, projection, 0, view, 0)
+
+        val inverse = FloatArray(16)
+        Matrix.invertM(inverse, 0, both, 0)
+        val far = FloatArray(4)
+        Matrix.multiplyMV(far, 0, inverse, 0, floatArrayOf(0f, 0f, 1f, 1f), 0)
+        val origin = pose.position()
+        val target = Vec3(far[0] / far[3], far[1] / far[3], far[2] / far[3])
+        val length = origin.distanceTo(target)
+        val direction = Vec3(
+            (target.x - origin.x) / length,
+            (target.y - origin.y) / length,
+            (target.z - origin.z) / length,
+        )
+        return View(Projector(both, width, height), Ray(origin, direction))
+    }
+
+    private fun Camera.problem(): Problem = when (trackingFailureReason) {
+        TrackingFailureReason.INSUFFICIENT_LIGHT -> Problem.TOO_DARK
+        TrackingFailureReason.EXCESSIVE_MOTION -> Problem.TOO_FAST
+        TrackingFailureReason.INSUFFICIENT_FEATURES -> Problem.TOO_PLAIN
+        TrackingFailureReason.CAMERA_UNAVAILABLE -> Problem.CAMERA_BUSY
+        else -> Problem.STARTING
+    }
+
+    protected companion object {
+        val GREEN = floatArrayOf(0.29f, 0.87f, 0.5f, 1f)
+        val AMBER = floatArrayOf(0.98f, 0.75f, 0.14f, 1f)
+        val WHITE = floatArrayOf(1f, 1f, 1f, 1f)
+        val FAINT = floatArrayOf(0.6f, 0.6f, 0.65f, 1f)
+        val DARK = floatArrayOf(0.05f, 0.05f, 0.09f, 1f)
+
+        fun Pose.position() = Vec3(tx(), ty(), tz())
+    }
+}

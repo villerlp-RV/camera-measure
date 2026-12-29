@@ -1,0 +1,35 @@
+package app.camerameasure
+
+import java.util.Locale
+
+/** AR is good to roughly a centimetre, so readings show few decimals. */
+enum class LengthUnit(val label: String, private val perMetre: Double, private val decimals: Int, private val metric: Boolean) {
+    CM("cm", 100.0, 1, true),
+    MM("mm", 1000.0, 0, true),
+    M("m", 1.0, 2, true),
+    IN("in", 1 / 0.0254, 1, false),
+    FT("ft", 1 / 0.3048, 2, false);
+
+    fun next(): LengthUnit = entries[(ordinal + 1) % entries.size]
+
+    fun value(metres: Float): String = String.format(Locale.US, "%,.${decimals}f", metres * perMetre)
+
+    fun format(metres: Float): String = "${value(metres)} $label"
+
+    fun toMetres(value: Float): Float = (value / perMetre).toFloat()
+
+    /** Areas and volumes use whole metres or feet, whatever the length unit. */
+    fun formatArea(squareMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.2f m²", squareMetres)
+        else String.format(Locale.US, "%,.1f ft²", squareMetres / FOOT / FOOT)
+
+    fun formatVolume(cubicMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
+        else String.format(Locale.US, "%,.0f ft³", cubicMetres / FOOT / FOOT / FOOT)
+
+    companion object {
+        private const val FOOT = 0.3048f
+
+        fun named(name: String?, fallback: LengthUnit): LengthUnit = entries.find { it.name == name } ?: fallback
+    }
+}
