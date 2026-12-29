@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Camera, CameraOff, Eraser, Ruler, Target } from "lucide-react";
+import { ArrowLeftRight, Camera, CameraOff, Eraser, MoveVertical, Ruler, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const MODES = [
@@ -9,6 +9,7 @@ const MODES = [
 export default function ControlBar({
   mode,
   onModeChange,
+  onOpenDistance,
   isLive,
   isStarting,
   onToggleCamera,
@@ -43,6 +44,17 @@ export default function ControlBar({
           );
         })}
       </div>
+
+      {mode === "calibrate" && (
+        <button
+          type="button"
+          onClick={onOpenDistance}
+          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 text-[12px] font-semibold text-amber-300 transition-colors active:scale-[0.98]"
+        >
+          <MoveVertical className="h-4 w-4" strokeWidth={2.1} />
+          Calibrate by distance
+        </button>
+      )}
 
       <div className="mt-2 flex gap-2">
         <button

@@ -14,6 +14,20 @@ export const UNIT_ORDER = ["mm", "cm", "in"];
 
 export const CREDIT_CARD_MM = 85.6;
 
+// Calibrating by distance assumes how wide the camera sees along the frame's
+// longer side. Main phone cameras (24-26 mm equivalent) are roughly 67-72
+// degrees, so this is an estimate that varies by phone.
+export const TYPICAL_FOV_DEG = 70;
+export const DEFAULT_DISTANCE_MM = 300;
+export const MIN_DISTANCE_MM = 50;
+export const MAX_DISTANCE_MM = 2000;
+
+export function unitsPerMmFromDistance(distanceMm, fovDeg = TYPICAL_FOV_DEG) {
+  if (!(distanceMm > 0)) return null;
+  const longerSideMm = 2 * distanceMm * Math.tan((fovDeg * Math.PI) / 360);
+  return 1 / longerSideMm;
+}
+
 export function mmToUnit(mm, unit) {
   return mm * (UNITS[unit]?.perMm ?? 1);
 }
@@ -44,6 +58,13 @@ export function getFrameLayout(stage, frame) {
   return { width, height, left: (stage.width - width) / 2, top: (stage.height - height) / 2 };
 }
 
+export function describeCalibration(calibration) {
+  if (!calibration) return null;
+  return calibration.type === "distance"
+    ? `~${calibration.distanceMm} mm away`
+    : formatReference(calibration.referenceMm, calibration.referenceUnit);
+}
+
 // Distance between two frame points as a fraction of the frame's longer side.
 export function frameDistance(a, b, frame) {
   if (!a || !b || !frame?.width || !frame?.height) return 0;
@@ -63,8 +84,18 @@ export function loadCalibration() {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
     if (!Number.isFinite(parsed.unitsPerMm) || parsed.unitsPerMm <= 0) return null;
+    if (parsed.type === "distance") {
+      if (!Number.isFinite(parsed.distanceMm) || parsed.distanceMm <= 0) return null;
+      return {
+        type: "distance",
+        unitsPerMm: parsed.unitsPerMm,
+        distanceMm: parsed.distanceMm,
+        savedAt: parsed.savedAt ?? null,
+      };
+    }
     if (!Number.isFinite(parsed.referenceMm) || parsed.referenceMm <= 0) return null;
     return {
+      type: "reference",
       unitsPerMm: parsed.unitsPerMm,
       referenceMm: parsed.referenceMm,
       referenceUnit: UNIT_ORDER.includes(parsed.referenceUnit) ? parsed.referenceUnit : "mm",

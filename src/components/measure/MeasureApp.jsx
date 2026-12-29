@@ -5,6 +5,7 @@ import {
   CREDIT_CARD_MM,
   UNITS,
   UNIT_ORDER,
+  describeCalibration,
   formatReference,
   formatValue,
   frameDistance,
@@ -13,12 +14,14 @@ import {
   mmToUnit,
   saveCalibration,
   unitToMm,
+  unitsPerMmFromDistance,
 } from "@/lib/measure";
 import CameraStage from "@/components/measure/CameraStage";
 import TopBar from "@/components/measure/TopBar";
 import MeasurementReadout from "@/components/measure/MeasurementReadout";
 import ControlBar from "@/components/measure/ControlBar";
 import CalibrateDialog from "@/components/measure/CalibrateDialog";
+import DistanceDialog from "@/components/measure/DistanceDialog";
 import AccuracyDialog from "@/components/measure/AccuracyDialog";
 import PwaRegister from "@/components/measure/PwaRegister";
 
@@ -28,7 +31,7 @@ function getStatus({ cameraStatus, cameraError, mode, points, calibration }) {
   if (cameraStatus !== "live") return "Tap Start camera to open your rear camera.";
 
   if (mode === "calibrate") {
-    if (points.length === 0) return "Press one edge of a known object, like a credit card, and drag to the other edge.";
+    if (points.length === 0) return "Press one edge of a known object, like a credit card, and drag to the other edge. No object? Calibrate by distance.";
     if (points.length === 1) return "Point 1 is locked. Drag or tap to place point 2 on the other edge.";
     return "Drag or tap to move point 2 — point 1 stays fixed.";
   }
@@ -49,6 +52,7 @@ export default function MeasureApp() {
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [calibration, setCalibration] = useState(null);
   const [calibrateOpen, setCalibrateOpen] = useState(false);
+  const [distanceOpen, setDistanceOpen] = useState(false);
   const [accuracyOpen, setAccuracyOpen] = useState(false);
 
   useEffect(() => {
@@ -128,6 +132,7 @@ export default function MeasureApp() {
     if (!(referenceMm > 0)) return;
 
     const next = {
+      type: "reference",
       unitsPerMm: distanceUnits / referenceMm,
       referenceMm,
       referenceUnit,
@@ -143,12 +148,26 @@ export default function MeasureApp() {
     toast.success(`Calibrated with a ${formatReference(referenceMm, referenceUnit)} reference`);
   };
 
+  const handleDistanceSubmit = (distanceMm) => {
+    const unitsPerMm = unitsPerMmFromDistance(distanceMm);
+    if (!unitsPerMm) return;
+
+    const next = { type: "distance", unitsPerMm, distanceMm, savedAt: Date.now() };
+    setCalibration(next);
+    saveCalibration(next);
+    setDistanceOpen(false);
+    clearPoints();
+    setMode("measure");
+    toast.success(`Estimated scale set for ${distanceMm} mm away`);
+  };
+
   const handleCycleUnit = () => {
     setUnit((current) => UNIT_ORDER[(UNIT_ORDER.indexOf(current) + 1) % UNIT_ORDER.length]);
   };
 
-  const defaultUnit = calibration?.referenceUnit ?? "mm";
-  const defaultLength = calibration
+  const hasReference = calibration?.type === "reference";
+  const defaultUnit = hasReference ? calibration.referenceUnit : "mm";
+  const defaultLength = hasReference
     ? Number(mmToUnit(calibration.referenceMm, calibration.referenceUnit).toFixed(2))
     : CREDIT_CARD_MM;
 
@@ -173,7 +192,7 @@ export default function MeasureApp() {
             calibrated={Boolean(calibration)}
             scaleLabel={
               calibration
-                ? `Calibrated · ${formatReference(calibration.referenceMm, calibration.referenceUnit)}`
+                ? `${hasReference ? "Calibrated" : "Estimated"} · ${describeCalibration(calibration)}`
                 : "Not calibrated yet"
             }
             onAccuracy={() => setAccuracyOpen(true)}
@@ -187,11 +206,7 @@ export default function MeasureApp() {
             calibration={calibration}
             unit={unit}
             measuredMm={measuredMm}
-            referenceLabel={
-              calibration
-                ? formatReference(calibration.referenceMm, calibration.referenceUnit)
-                : "Not set yet"
-            }
+            referenceLabel={describeCalibration(calibration) ?? "Not set yet"}
             onSetLength={() => setCalibrateOpen(true)}
           />
 
@@ -200,6 +215,7 @@ export default function MeasureApp() {
           <ControlBar
             mode={mode}
             onModeChange={handleModeChange}
+            onOpenDistance={() => setDistanceOpen(true)}
             isLive={camera.isLive}
             isStarting={camera.isStarting}
             onToggleCamera={handleToggleCamera}
@@ -218,6 +234,12 @@ export default function MeasureApp() {
           pixelLength={pixelLength}
           onSubmit={handleCalibrateSubmit}
           onRedoPoints={clearPoints}
+        />
+        <DistanceDialog
+          open={distanceOpen}
+          onOpenChange={setDistanceOpen}
+          defaultDistance={calibration?.distanceMm}
+          onSubmit={handleDistanceSubmit}
         />
         <AccuracyDialog open={accuracyOpen} onOpenChange={setAccuracyOpen} />
         <PwaRegister />
