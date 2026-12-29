@@ -82,6 +82,7 @@ A phone web app, aimed at Android, that measures real lengths with the rear came
 - While calibrating with both points placed, point 1 has a gold double ring and a LOCK badge. The badge moves to the left of the point near the right screen edge.
 - The calibration dialog opens only on release, never during a drag. **Redo points** clears both points. Closing with the X keeps them, so point 2 can be moved and **Set length** reopens the dialog.
 - On phones in landscape, the controls sit beside the camera.
+- `useCamera.js` asks for continuous autofocus after the video starts, when the phone offers it. Set only focus there: changing the picture size or zoom would affect the scale.
 
 ## Known limits
 
@@ -412,6 +413,17 @@ function describeError(error) {
   return "The camera could not start. Check browser permissions and try again.";
 }
 
+// Asks the camera to keep refocusing. Only focus is set, so the picture size, and
+// with it the measuring scale, stays the same.
+async function enableContinuousFocus(track) {
+  try {
+    if (!track?.getCapabilities?.().focusMode?.includes("continuous")) return;
+    await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+  } catch {
+    /* focus control is optional */
+  }
+}
+
 /**
  * Owns the rear-camera MediaStream lifecycle and keeps it attached to a
  * <video> element rendered by the caller.
@@ -473,6 +485,7 @@ export function useCamera() {
         video.setAttribute("playsinline", "true");
         await video.play().catch(() => {});
       }
+      enableContinuousFocus(stream.getVideoTracks()[0]);
       setStatus("live");
     } catch (startError) {
       const stream = streamRef.current;

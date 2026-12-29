@@ -17,6 +17,17 @@ function describeError(error) {
   return "The camera could not start. Check browser permissions and try again.";
 }
 
+// Asks the camera to keep refocusing. Only focus is set, so the picture size, and
+// with it the measuring scale, stays the same.
+async function enableContinuousFocus(track) {
+  try {
+    if (!track?.getCapabilities?.().focusMode?.includes("continuous")) return;
+    await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+  } catch {
+    /* focus control is optional */
+  }
+}
+
 /**
  * Owns the rear-camera MediaStream lifecycle and keeps it attached to a
  * <video> element rendered by the caller.
@@ -78,6 +89,7 @@ export function useCamera() {
         video.setAttribute("playsinline", "true");
         await video.play().catch(() => {});
       }
+      enableContinuousFocus(stream.getVideoTracks()[0]);
       setStatus("live");
     } catch (startError) {
       const stream = streamRef.current;
