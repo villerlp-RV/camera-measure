@@ -54,6 +54,7 @@ fun ComponentActivity.fillScreen(padded: View) {
 /** What can be measured. The measuring screens switch between these. */
 enum class Mode(val screen: Class<out ArActivity>, val button: (ActivityArBinding) -> View) {
     LENGTH(TapeActivity::class.java, { it.modeLength }),
+    HEIGHT(HeightActivity::class.java, { it.modeHeight }),
     OBJECT(BoxActivity::class.java, { it.modeObject }),
     PIT(PitActivity::class.java, { it.modePit }),
     ROOM(RoomActivity::class.java, { it.modeRoom }),

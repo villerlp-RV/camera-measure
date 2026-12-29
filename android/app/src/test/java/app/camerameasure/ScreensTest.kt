@@ -174,6 +174,33 @@ class ScreensTest {
         assertTrue(tape.isFinishing)
     }
 
+    @Test fun heightScreenFitsAtEveryStep() {
+        val screen = Robolectric.buildActivity(HeightActivity::class.java).create().start().visible().get()
+        assertTrue(screen.findViewById<View>(R.id.modeHeight).isSelected)
+        for (step in HeightCapture.Step.entries) {
+            screen.state = HeightState(step, true, 2.032f.takeIf { step != HeightCapture.Step.BASE }, Problem.NONE)
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            val start = step == HeightCapture.Step.BASE
+            assertEquals(start, screen.findViewById<View>(R.id.modes).visibility == View.VISIBLE)
+            assertEquals(!start, screen.findViewById<View>(R.id.secondary).visibility == View.VISIBLE)
+            shot(screen.window.decorView, "height-${step.name.lowercase()}")
+        }
+    }
+
+    /** A narrow phone, where the row of modes is tightest. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi") fun modeNamesFitOnANarrowPhone() {
+        val screen = Robolectric.buildActivity(HeightActivity::class.java).create().start().visible().get()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        for (id in listOf(R.id.modeLength, R.id.modeHeight, R.id.modeObject, R.id.modePit, R.id.modeRoom)) {
+            val button = screen.findViewById<TextView>(id)
+            val room = button.width - button.paddingLeft - button.paddingRight
+            assertTrue("${button.text}", button.paint.measureText(button.text.toString()) <= room)
+        }
+        shot(screen.window.decorView, "height-narrow")
+    }
+
     @Test fun roomScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
         for (step in RoomCapture.Step.entries) {

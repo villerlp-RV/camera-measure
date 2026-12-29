@@ -82,16 +82,25 @@
                     style="@style/Button.Mode"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:text="@string/mode_length" />
+
+                <Button
+                    android:id="@+id/modeHeight"
+                    style="@style/Button.Mode"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:text="@string/mode_height" />
 
                 <Button
                     android:id="@+id/modeObject"
                     style="@style/Button.Mode"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:text="@string/mode_object" />
 
@@ -100,7 +109,7 @@
                     style="@style/Button.Mode"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:text="@string/mode_pit" />
 

@@ -122,4 +122,14 @@
     <string name="on">on</string>
     <string name="off">off</string>
     <string name="diagnostics">AR %1$s\nSurfaces %2$d, aim %3$s %4$s\nAutofocus %5$s, depth %6$s</string>
+
+    <string name="mode_height">Height</string>
+    <string name="height_title">Measure a height</string>
+    <string name="height_body">Lock a base point, then read straight up to the top of a wall, door or post.</string>
+    <string name="height_find_base">Point at the floor below what you are measuring and move the phone slowly from side to side.</string>
+    <string name="height_base">Aim at the floor directly below the top you want, then tap.</string>
+    <string name="height_top">The base is locked. Aim at the top, then tap.</string>
+    <string name="height_step_back">Aim above the base. If that does not work, step back a little.</string>
+    <string name="height_done">Height is measured straight up from the base.</string>
+    <string name="set_base">Set base</string>
 </resources>
