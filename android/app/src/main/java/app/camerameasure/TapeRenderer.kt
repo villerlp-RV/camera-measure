@@ -51,6 +51,8 @@ class TapeRenderer(
 
     fun clear() = onNextFrame(::clearAnchors)
 
+    override val isMeasuring get() = anchors.size < 2
+
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
         // ARCore drops an anchor for good only when it can no longer place it.
         if (anchors.any { it.trackingState == TrackingState.STOPPED }) clearAnchors()

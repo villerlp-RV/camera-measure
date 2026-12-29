@@ -2,14 +2,14 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.5, read this first
+## Status: version 1.6, read this first
 
-- **All five modes are built and work together in one installable app:** length, height, object, pit and room. Height is new in 1.5. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- The code is on the `main` branch.
+- **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
+- Version 1.5 is on the `main` branch. Version 1.6 is on `claude/android-app`, waiting for the user's approval.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
 - Already in place: autofocus, anchors, taps handled on the GL thread, no readings or taps while tracking is lost, a unit choice that is remembered, undo, a mode switcher, a lock pulse, slow-down and low-light hints, saved rooms, and an AR details panel.
-- **The next step is checking accuracy on a real phone**, not more features. No readings have come back yet, so do not assume the app is accurate or suggest a correction factor.
+- **The next step is checking accuracy on a real phone**, not more features. One screenshot showed a zip tie head reading about 7 times too big, with the phone only a few inches away. Version 1.6 refuses to measure that close. No tape-measure readings have come back yet, so do not assume the app is accurate or suggest a correction factor.
 
 ## What it does
 
@@ -17,6 +17,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 - **Measure a height.** The first tap locks a base point, usually on the floor. The live reading is only the vertical distance from there up to where the ring is aimed. The second tap freezes it.
 - **Measure an object.** Four taps give the width, height and depth of a box, cooler or piece of furniture: two bottom front corners, the top front edge, then the top back edge. All of them can be seen from the front.
 - **Measure a pit.** Mark two corners along one edge of a pit, trench or hole, then the opposite edge, then a spot at the bottom. The app gives length, width, depth and volume. **Depth only** skips the length and width. Volume assumes a rectangle with straight sides and a flat bottom, and is shown in cubic metres, or in cubic feet and cubic yards.
+- **Measure depth from a surface.** The first tap locks any flat surface, such as a wall, panel or floor. The second gives how far a spot is in or out from it, measured square to the surface.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it), then add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
 - Rooms are saved on the phone. A plan can be shared as a PDF or a picture.
 - Units: cm, mm, m, in, ft.
@@ -27,9 +28,9 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 
 ## How it works
 
-- `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `HeightActivity`, `BoxActivity`, `PitActivity` and `RoomActivity` build on it.
-- `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `HeightRenderer`, `BoxRenderer`, `PitRenderer` and `RoomRenderer` build on it.
-- `RoomCapture` (in `Room.kt`), `HeightCapture`, `BoxCapture` and `PitCapture` (in `Pit.kt`) hold the room, height, object and pit logic with no Android or AR code, so they can be tested.
+- `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `HeightActivity`, `BoxActivity`, `PitActivity`, `DepthActivity` and `RoomActivity` build on it.
+- `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `HeightRenderer`, `BoxRenderer`, `PitRenderer`, `DepthRenderer` and `RoomRenderer` build on it.
+- `RoomCapture` (in `Room.kt`), `HeightCapture`, `BoxCapture`, `DepthCapture` and `PitCapture` (in `Pit.kt`) hold the logic for each mode with no Android or AR code, so they can be tested.
 - The mode switcher shows only before anything is placed, so a stray tap cannot lose a measurement.
 - Holding a finger on the hint at the top shows AR details: tracking state, number of surfaces, what the ring is aimed at and how far away, autofocus and depth.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.
@@ -43,9 +44,11 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 5. Room corners always land on the floor, so room mode cannot measure an object. Objects use the nearest level surface, which may be a table or truck bed. Room corners use the lowest floor surface extended to the walls, because ARCore's floor outline usually stops short of them.
 6. ARCore often stretches the ground surface across a hole. `Pit.bottom` skips that false ground, and trusts measured depth when the phone has it. The rim corners use ground level itself, as the far side of a hole often has no surface to hit.
 7. Height mode reads the top where the centre of the view crosses the upright line above the base. It does not use a surface hit there, because the top of a wall or post is an edge and the phone often hits what is behind it.
-8. A room's shape uses metres: x to the right and y down on the plan, seen from above.
-9. Text the user sees goes in `strings.xml`.
-10. Give complete files, not fragments.
+8. Depth mode takes the surface's direction from ARCore when it has found a flat surface. Otherwise it fits one to nine spots around the centre, and refuses if they are not flat. A fit within 5 degrees of level or upright is made exact.
+9. Take no measurement when the phone is too close. `CloseCheck` compares where the lens is focused with where ARCore says the surface is, because ARCore can lock onto something behind a close target.
+10. A room's shape uses metres: x to the right and y down on the plan, seen from above.
+11. Text the user sees goes in `strings.xml`.
+12. Give complete files, not fragments.
 
 ## Build and test
 
@@ -53,7 +56,7 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object, pit and height modes have not been confirmed on a phone.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object, pit, height and depth modes have not been confirmed on a phone.
 
 ## Not built yet
 
@@ -78,14 +81,16 @@ Keep every reading rather than an average, because the pattern shows the cause:
 
 ## Known limits
 
-- Expect errors of about half an inch at best. Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
+- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 12 in away.
+- The lens check works only on phones whose camera reports real focus distances.
+- Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
 - Height mode needs the top to be straight above the base. If it is set back or leans, the reading is wrong.
 - Object mode measures width at the bottom, so it reads low on an object that is wider at the top.
 - Pit length and width are taken at the level of the first corner, so sloping ground throws them off.
 
 ## Ideas not decided
 
-- Depth from any surface: tap a flat surface, then a second spot, and read how far in or out it is. This would suit truck beds, brackets and recesses in walls. The user has not asked for it yet.
+- A small-items mode for things under about 6 in: lay the item flat beside a coin or bank card and scale from a photo, without AR. The user has not asked for it yet.
 
 ## Files
 
@@ -99,9 +104,11 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `HeightActivity.kt`, `HeightRenderer.kt`, `HeightCapture.kt` | Height mode |
 | `BoxActivity.kt`, `BoxRenderer.kt`, `BoxCapture.kt` | Object mode |
 | `PitActivity.kt`, `PitRenderer.kt`, `Pit.kt` | Pit mode |
+| `DepthActivity.kt`, `DepthRenderer.kt`, `DepthCapture.kt` | Depth mode |
 | `RoomActivity.kt`, `RoomRenderer.kt`, `Room.kt` | Room mode and the saved room format |
 | `RoomStore.kt` | Saved rooms, one JSON file each |
 | `PlanActivity.kt`, `PlanDrawing.kt`, `PlanExport.kt`, `RoomView.kt` | Floor plan, 3D view, PDF and picture |
+| `CloseCheck.kt` | Refusing to measure from too close |
 | `Geometry.kt` | Points, lines of sight, projection, label placement |
 | `LengthUnit.kt` | All number formatting |
 | `Shapes.kt` | OpenGL drawing |

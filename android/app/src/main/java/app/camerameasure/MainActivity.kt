@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
         binding.height.setOnClickListener { startActivity(Intent(this, HeightActivity::class.java)) }
         binding.object3d.setOnClickListener { startActivity(Intent(this, BoxActivity::class.java)) }
         binding.pit.setOnClickListener { startActivity(Intent(this, PitActivity::class.java)) }
+        binding.depth.setOnClickListener { startActivity(Intent(this, DepthActivity::class.java)) }
         binding.room.setOnClickListener { startActivity(Intent(this, RoomActivity::class.java)) }
     }
 

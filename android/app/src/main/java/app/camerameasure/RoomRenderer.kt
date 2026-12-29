@@ -88,6 +88,8 @@ class RoomRenderer(
         anchor = null
     }
 
+    override val isMeasuring get() = true
+
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
         if (anchor?.trackingState == TrackingState.STOPPED) {
             capture.reset()

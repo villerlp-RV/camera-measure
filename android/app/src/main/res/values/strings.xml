@@ -18,6 +18,7 @@
     <string name="hint_too_dark">It is too dark here. Turn on a light.</string>
     <string name="hint_too_fast">Move the phone more slowly.</string>
     <string name="hint_too_plain">This surface is too plain to follow. Aim at something with more detail.</string>
+    <string name="hint_too_close">Too close to measure. Hold the phone at least 12 in (30 cm) away.</string>
     <string name="hint_camera_busy">Another app is using the camera. Close it and try again.</string>
 
     <string name="error_permission">Camera Measure needs the camera to measure. Allow camera access in Settings.</string>
@@ -105,6 +106,7 @@
     <string name="pit_ground">Stay back from the edge. Aim at one corner of the pit at ground level, then tap.</string>
     <string name="pit_find_bottom">Aim at the bottom of the pit and move the phone slowly from side to side.</string>
     <string name="pit_bottom">Aim at the bottom of the pit, then tap.</string>
+    <string name="pit_too_shallow">This spot is not deep enough. A pit must be at least 1.2 in (3 cm) below the first corner.</string>
     <string name="pit_done">Depth is measured straight down from ground level.</string>
     <string name="pit_length">Aim at the next corner along the same edge, then tap.</string>
     <string name="pit_width">Aim at the opposite edge at ground level, then tap.</string>
@@ -121,7 +123,7 @@
     <string name="start_over">Start over</string>
     <string name="on">on</string>
     <string name="off">off</string>
-    <string name="diagnostics">AR %1$s\nSurfaces %2$d, aim %3$s %4$s\nAutofocus %5$s, depth %6$s</string>
+    <string name="diagnostics">AR %1$s\nSurfaces %2$d, aim %3$s %4$s\nFocus %5$s, autofocus %6$s, depth %7$s</string>
 
     <string name="mode_height">Height</string>
     <string name="height_title">Measure a height</string>
@@ -132,4 +134,16 @@
     <string name="height_step_back">Aim above the base. If that does not work, step back a little.</string>
     <string name="height_done">Height is measured straight up from the base.</string>
     <string name="set_base">Set base</string>
+
+    <string name="mode_depth">Depth</string>
+    <string name="depth_title">Measure depth from a surface</string>
+    <string name="depth_body">See how far a spot is in or out from a wall, panel, floor or any other flat surface.</string>
+    <string name="depth_find_surface">Aim at a flat part of the surface and move the phone slowly from side to side.</string>
+    <string name="depth_surface">Aim at the flat surface to measure from, then tap.</string>
+    <string name="depth_find_spot">The surface is locked. Aim at the second spot and move the phone slowly.</string>
+    <string name="depth_spot">The surface is locked. Aim at the spot that is deeper or sticks out, then tap.</string>
+    <string name="depth_done_in">This spot is deeper than the surface.</string>
+    <string name="depth_done_out">This spot sticks out from the surface.</string>
+    <string name="depth_done_level">This spot is about level with the surface.</string>
+    <string name="set_surface">Set surface</string>
 </resources>

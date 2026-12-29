@@ -72,6 +72,8 @@ class BoxRenderer(
         aim = null
     }
 
+    override val isMeasuring get() = capture.step != BoxCapture.Step.DONE
+
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
         if (anchor?.trackingState == TrackingState.STOPPED) release()
         updateAim(frame, view)

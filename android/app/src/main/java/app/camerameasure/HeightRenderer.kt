@@ -62,6 +62,8 @@ class HeightRenderer(
         aim = null
     }
 
+    override val isMeasuring get() = capture.step != HeightCapture.Step.DONE
+
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
         if (base?.trackingState == TrackingState.STOPPED) release()
         updateAim(frame, view)

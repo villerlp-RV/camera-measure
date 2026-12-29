@@ -14,6 +14,11 @@ data class Vec3(val x: Float, val y: Float, val z: Float) {
         val dz = other.z - z
         return sqrt(dx * dx + dy * dy + dz * dz)
     }
+
+    operator fun minus(o: Vec3) = Vec3(x - o.x, y - o.y, z - o.z)
+    fun dot(o: Vec3) = x * o.x + y * o.y + z * o.z
+    fun cross(o: Vec3) = Vec3(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x)
+    fun unit(): Vec3 = sqrt(dot(this)).let { Vec3(x / it, y / it, z / it) }
 }
 
 /** A line of sight in room coordinates: y is up and the floor is y = 0. */

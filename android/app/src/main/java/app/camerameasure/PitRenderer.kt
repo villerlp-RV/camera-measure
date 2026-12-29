@@ -14,11 +14,14 @@ data class PitState(
     val metres: Float? = null,
     val size: PitSize? = null,
     val problem: Problem = Problem.STARTING,
+    /** Something is in view, but it is not far enough below ground level. */
+    val tooShallow: Boolean = false,
 ) {
     val hint: Int
         get() = when {
             problem != Problem.NONE -> problem.hint
             step == PitCapture.Step.DONE -> if (size?.volume != null) R.string.pit_size_done else R.string.pit_done
+            step == PitCapture.Step.BOTTOM && tooShallow -> R.string.pit_too_shallow
             step == PitCapture.Step.BOTTOM -> if (aiming) R.string.pit_bottom else R.string.pit_find_bottom
             step == PitCapture.Step.CORNER -> if (aiming) R.string.pit_ground else R.string.pit_find_ground
             !aiming -> R.string.pit_aim_lower
@@ -39,6 +42,7 @@ class PitRenderer(
     private var ground: Anchor? = null
     private var groundHit: HitResult? = null
     private var aim: Vec3? = null
+    private var tooShallow = false
     private var lastState: PitState? = null
 
     fun place() = onNextFrame {
@@ -79,6 +83,8 @@ class PitRenderer(
         aim = null
     }
 
+    override val isMeasuring get() = capture.step != PitCapture.Step.DONE
+
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
         if (ground?.trackingState == TrackingState.STOPPED) release()
         updateAim(frame, view)
@@ -101,7 +107,7 @@ class PitRenderer(
 
         val size = capture.size
         val metres = size?.depth ?: edges.firstOrNull { it.live }?.let { it.from.distanceTo(it.to) }
-        publish(PitState(capture.step, aiming, metres, size, Problem.NONE))
+        publish(PitState(capture.step, aiming, metres, size, Problem.NONE, tooShallow))
         return labels
     }
 
@@ -110,6 +116,7 @@ class PitRenderer(
 
     private fun updateAim(frame: Frame, view: View) {
         val base = ground?.pose
+        tooShallow = false
         groundHit = if (base == null) findSurface(frame) else null
         aim = if (base == null) {
             null
@@ -131,7 +138,9 @@ class PitRenderer(
                 }
                 Pit.Candidate(source, it.hitPose.ty(), it.distance)
             },
-        ) ?: return null
+        )
+        tooShallow = index == null && hits.isNotEmpty()
+        if (index == null) return null
         return base.inverse().apply(hits[index].hitPose.position())
     }
 

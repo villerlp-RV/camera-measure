@@ -9,6 +9,7 @@ import com.google.ar.core.Coordinates2d
 import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.HitResult
+import com.google.ar.core.ImageMetadata
 import com.google.ar.core.Plane
 import com.google.ar.core.Point
 import com.google.ar.core.Pose
@@ -16,6 +17,7 @@ import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.CameraNotAvailableException
+import com.google.ar.core.exceptions.MetadataNotFoundException
 import com.google.ar.core.exceptions.NotYetAvailableException
 import java.nio.FloatBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -29,6 +31,7 @@ enum class Problem(val hint: Int) {
     TOO_DARK(R.string.hint_too_dark),
     TOO_FAST(R.string.hint_too_fast),
     TOO_PLAIN(R.string.hint_too_plain),
+    TOO_CLOSE(R.string.hint_too_close),
     CAMERA_BUSY(R.string.hint_camera_busy),
 }
 
@@ -41,6 +44,7 @@ data class Diagnostics(
     val surfaces: Int,
     val hit: String,
     val metres: Float?,
+    val focusMetres: Float?,
     val autofocus: Boolean,
     val depth: Boolean,
 )
@@ -54,6 +58,10 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 
     @Volatile var session: Session? = null
     @Volatile var displayRotation = 0
+
+    /** False when this phone's lens only gives rough focus positions, not distances. */
+    @Volatile var focusIsDistance = false
+    private var closeSince = 0L
 
     /** Called a few times a second on the GL thread while set. */
     @Volatile var onDiagnostics: ((Diagnostics) -> Unit)? = null
@@ -77,6 +85,9 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     protected fun onNextFrame(action: () -> Unit) {
         actions += action
     }
+
+    /** False once a measurement is finished, so it stays on screen however close the phone gets. */
+    protected abstract val isMeasuring: Boolean
 
     /** Draws the measurement and returns the labels to show. */
     protected abstract fun onTracking(frame: Frame, view: View): List<LineLabel>
@@ -136,6 +147,10 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
             lose(camera.problem())
             return
         }
+        if (isMeasuring && isTooClose(frame)) {
+            lose(Problem.TOO_CLOSE)
+            return
+        }
         shapes.begin(width, height)
         val labels = onTracking(frame, camera.view())
         drawLock()
@@ -160,9 +175,9 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         onLabels(labels)
     }
 
-    /** Every real surface under the centre, nearest first. */
-    protected fun surfaces(frame: Frame): List<HitResult> = try {
-        frame.hitTest(width / 2f, height / 2f).filter { it.isOnSurface() }
+    /** Every real surface under a spot on the screen, the centre unless given, nearest first. */
+    protected fun surfaces(frame: Frame, x: Float = width / 2f, y: Float = height / 2f): List<HitResult> = try {
+        frame.hitTest(x, y).filter { it.isOnSurface() }
     } catch (_: NotYetAvailableException) {
         emptyList()
     }
@@ -183,6 +198,28 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         is DepthPoint -> true
         is Point -> target.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL
         else -> false
+    }
+
+    /** Waits a moment before saying so, as the lens passes through near focus while it hunts. */
+    private fun isTooClose(frame: Frame): Boolean {
+        val now = System.nanoTime()
+        if (!CloseCheck.isTooClose(focusMetres(frame), surfaces(frame).firstOrNull()?.distance)) {
+            closeSince = 0L
+            return false
+        }
+        if (closeSince == 0L) closeSince = now
+        return now - closeSince > CLOSE_NANOS
+    }
+
+    private fun focusMetres(frame: Frame): Float? {
+        if (!focusIsDistance) return null
+        return try {
+            CloseCheck.focusMetres(frame.imageMetadata.getFloat(ImageMetadata.LENS_FOCUS_DISTANCE))
+        } catch (_: NotYetAvailableException) {
+            null
+        } catch (_: MetadataNotFoundException) {
+            null
+        }
     }
 
     /** Shows a short pulse, so it is clear that a tap was taken. */
@@ -218,6 +255,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
                     else -> "point"
                 },
                 metres = hit?.distance,
+                focusMetres = focusMetres(frame),
                 autofocus = config.focusMode == Config.FocusMode.AUTO,
                 depth = config.depthMode != Config.DepthMode.DISABLED,
             ),
@@ -276,6 +314,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 
     protected companion object {
         private const val LOCK_NANOS = 350_000_000f
+        private const val CLOSE_NANOS = 400_000_000L
         private const val DIAGNOSE_NANOS = 250_000_000L
         private const val PLANE_MARGIN_METRES = 0.03f
         val GREEN = floatArrayOf(0.29f, 0.87f, 0.5f, 1f)

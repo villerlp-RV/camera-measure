@@ -154,7 +154,7 @@ class ScreensTest {
         assertEquals(View.VISIBLE, modes.visibility)
         assertTrue(tape.findViewById<View>(R.id.modeLength).isSelected)
         tape.findViewById<View>(R.id.hint).performLongClick()
-        tape.showDiagnostics(Diagnostics("PAUSED INSUFFICIENT_FEATURES", 12, "plane", 1.234f, true, true))
+        tape.showDiagnostics(Diagnostics("PAUSED INSUFFICIENT_FEATURES", 12, "plane", 1.234f, 0.103f, true, true))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertNothingClipped(tape.window.decorView)
         shot(tape.window.decorView, "tape-start")
@@ -189,11 +189,43 @@ class ScreensTest {
         }
     }
 
+    @Test fun reasonsForNoReadingFit() {
+        val screen = Robolectric.buildActivity(PitActivity::class.java).create().start().visible().get()
+        val states = mapOf(
+            R.string.pit_too_shallow to PitState(PitCapture.Step.BOTTOM, problem = Problem.NONE, tooShallow = true),
+            R.string.hint_too_close to PitState(PitCapture.Step.BOTTOM, problem = Problem.TOO_CLOSE),
+        )
+        for ((text, state) in states) {
+            screen.state = state
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertEquals(screen.getString(text), screen.findViewById<TextView>(R.id.hint).text.toString())
+            assertNothingClipped(screen.window.decorView)
+            assertEquals(false, screen.findViewById<View>(R.id.primary).isEnabled)
+        }
+        shot(screen.window.decorView, "too-close")
+    }
+
+    @Test fun depthScreenFitsAtEveryStep() {
+        val screen = Robolectric.buildActivity(DepthActivity::class.java).create().start().visible().get()
+        assertTrue(screen.findViewById<View>(R.id.modeDepth).isSelected)
+        for (step in DepthCapture.Step.entries) for (aiming in listOf(true, false)) {
+            val start = step == DepthCapture.Step.SURFACE
+            screen.state = DepthState(step, aiming, (-0.086f).takeIf { !start }, Problem.NONE)
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            assertEquals(start, screen.findViewById<View>(R.id.modes).visibility == View.VISIBLE)
+            if (!start) assertEquals("8.6", screen.findViewById<TextView>(R.id.reading).text.toString())
+            if (aiming) shot(screen.window.decorView, "depth-${step.name.lowercase()}")
+        }
+    }
+
     /** A narrow phone, where the row of modes is tightest. */
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi") fun modeNamesFitOnANarrowPhone() {
         val screen = Robolectric.buildActivity(HeightActivity::class.java).create().start().visible().get()
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        for (id in listOf(R.id.modeLength, R.id.modeHeight, R.id.modeObject, R.id.modePit, R.id.modeRoom)) {
+        for (id in listOf(R.id.modeLength, R.id.modeHeight, R.id.modeObject, R.id.modePit, R.id.modeDepth, R.id.modeRoom)) {
             val button = screen.findViewById<TextView>(id)
             val room = button.width - button.paddingLeft - button.paddingRight
             assertTrue("${button.text}", button.paint.measureText(button.text.toString()) <= room)

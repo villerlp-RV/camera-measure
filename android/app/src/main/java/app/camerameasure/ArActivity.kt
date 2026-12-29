@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.opengl.GLSurfaceView
 import android.os.Bundle
@@ -57,6 +60,7 @@ enum class Mode(val screen: Class<out ArActivity>, val button: (ActivityArBindin
     HEIGHT(HeightActivity::class.java, { it.modeHeight }),
     OBJECT(BoxActivity::class.java, { it.modeObject }),
     PIT(PitActivity::class.java, { it.modePit }),
+    DEPTH(DepthActivity::class.java, { it.modeDepth }),
     ROOM(RoomActivity::class.java, { it.modeRoom }),
 }
 
@@ -137,6 +141,7 @@ abstract class ArActivity : ComponentActivity() {
             report.surfaces,
             report.hit,
             report.metres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
+            report.focusMetres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
             getString(if (report.autofocus) R.string.on else R.string.off),
             getString(if (report.depth) R.string.on else R.string.off),
         )
@@ -215,6 +220,7 @@ abstract class ArActivity : ComponentActivity() {
                 },
             )
             session = created
+            renderer.focusIsDistance = focusIsDistance(created.cameraConfig.cameraId)
             return created
         } catch (_: UnavailableDeviceNotCompatibleException) {
             showMessage(R.string.error_unsupported, null) {}
@@ -227,6 +233,14 @@ abstract class ArActivity : ComponentActivity() {
             showMessage(R.string.error_start, R.string.try_again) { recreate() }
         }
         return null
+    }
+
+    private fun focusIsDistance(cameraId: String): Boolean = try {
+        val quality = getSystemService(CameraManager::class.java).getCameraCharacteristics(cameraId)
+            .get(CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION)
+        quality != null && quality != CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED
+    } catch (_: CameraAccessException) {
+        false
     }
 
     fun showLabels(labels: List<LineLabel>) {
