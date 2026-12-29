@@ -16,6 +16,8 @@ import {
   unitToMm,
   unitsPerMmFromDistance,
 } from "@/lib/measure";
+import { useArMeasure } from "@/hooks/useArMeasure";
+import ArOverlay from "@/components/measure/ArOverlay";
 import CameraStage from "@/components/measure/CameraStage";
 import TopBar from "@/components/measure/TopBar";
 import MeasurementReadout from "@/components/measure/MeasurementReadout";
@@ -45,6 +47,7 @@ function getStatus({ cameraStatus, cameraError, mode, points, calibration }) {
 export default function MeasureApp() {
   const camera = useCamera();
   const { frameSize } = camera;
+  const ar = useArMeasure();
   const [mode, setMode] = useState("calibrate");
   const [unit, setUnit] = useState("mm");
   const [points, setPoints] = useState([]);
@@ -161,6 +164,16 @@ export default function MeasureApp() {
     toast.success(`Estimated scale set for ${distanceMm} mm away`);
   };
 
+  const handleStartAr = async () => {
+    // AR needs the camera to itself.
+    if (camera.isLive) {
+      camera.stop();
+      clearPoints();
+    }
+    const problem = await ar.start();
+    if (problem) toast.error(problem);
+  };
+
   const handleCycleUnit = () => {
     setUnit((current) => UNIT_ORDER[(UNIT_ORDER.indexOf(current) + 1) % UNIT_ORDER.length]);
   };
@@ -215,6 +228,8 @@ export default function MeasureApp() {
           <ControlBar
             mode={mode}
             onModeChange={handleModeChange}
+            onStartAr={handleStartAr}
+            arSupported={ar.supported}
             onOpenDistance={() => setDistanceOpen(true)}
             isLive={camera.isLive}
             isStarting={camera.isStarting}
@@ -242,6 +257,7 @@ export default function MeasureApp() {
           onSubmit={handleDistanceSubmit}
         />
         <AccuracyDialog open={accuracyOpen} onOpenChange={setAccuracyOpen} />
+        <ArOverlay ar={ar} unit={unit} onCycleUnit={handleCycleUnit} />
         <PwaRegister />
       </div>
     </div>

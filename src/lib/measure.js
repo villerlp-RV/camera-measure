@@ -44,6 +44,14 @@ export function formatValue(mm, unit) {
   return fraction ? `${grouped}.${fraction}` : grouped;
 }
 
+// AR readings are good to about a centimetre, so show fewer decimals.
+export function formatLength(mm, unit) {
+  return mmToUnit(mm, unit).toLocaleString("en-US", {
+    minimumFractionDigits: unit === "mm" ? 0 : 1,
+    maximumFractionDigits: unit === "mm" ? 0 : 1,
+  });
+}
+
 export function formatReference(mm, unit) {
   return `${formatValue(mm, unit)} ${UNITS[unit]?.label ?? unit}`;
 }

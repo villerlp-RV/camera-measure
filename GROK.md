@@ -1,10 +1,14 @@
 # Camera Measure: project brief for Grok
 
-You are helping with an existing, working web app. Read this whole file before suggesting changes. It replaces any earlier brief: the code below is what is live as of 29 December 2026. The repository is private, so the main source files are included at the end.
+You are helping with an existing, working web app. Read this whole file before suggesting changes. It replaces any earlier brief: the code below matches this commit of the repository. The repository is private, so the main source files are included at the end.
 
 ## What it does
 
-A phone web app that measures real lengths with the rear camera.
+A phone web app, aimed at Android, that measures real lengths with the rear camera. There are two separate ways to measure.
+
+**AR (Android Chrome with ARCore, no calibration):** the user aims the centre ring at one end and taps. Point 1 locks to that spot in the room. A line runs from it to the centre of the view with a live distance, until a second tap sets point 2.
+
+**Picture-based (any phone):**
 
 1. **Calibrate**, in one of two ways:
    - **Known object (more accurate):** the user marks both ends of an object of known length (default: a credit card's long edge, 85.6 mm) and enters that length.
@@ -30,8 +34,11 @@ A phone web app that measures real lengths with the rear camera.
 | `src/routes/index.jsx` | The `/` page; renders `MeasureApp` |
 | `src/components/measure/MeasureApp.jsx` | State and logic: mode, unit, points, preview point, calibration |
 | `src/components/measure/CameraStage.jsx` | Video, canvas drawing, touch and mouse input |
+| `src/hooks/useArMeasure.js` | WebXR AR session, hit testing, locked points |
+| `src/lib/ar.js` | AR distance, projection and WebGL drawing |
+| `src/components/measure/ArOverlay.jsx` | Controls shown during AR |
 | `src/components/measure/MeasurementReadout.jsx` | The large number under the camera |
-| `src/components/measure/ControlBar.jsx` | Mode, camera, units, clear and calibrate-by-distance buttons |
+| `src/components/measure/ControlBar.jsx` | Mode, camera, units, clear, AR and calibrate-by-distance buttons |
 | `src/components/measure/CalibrateDialog.jsx` | Real-length entry and Redo points |
 | `src/components/measure/DistanceDialog.jsx` | Distance entry for calibrating by distance |
 | `src/components/measure/AccuracyDialog.jsx` | Accuracy tips |
@@ -40,7 +47,19 @@ A phone web app that measures real lengths with the rear camera.
 | `src/lib/measure.js` | Units, geometry, distance scale, calibration storage |
 | `public/sw.js`, `public/manifest.webmanifest` | Installable app and offline shell |
 
-## Behaviour to preserve
+## AR behaviour to preserve
+
+- AR positions are in metres in the room. They never use the picture-based calibration or 0 to 1 frame points. Keep the two systems separate.
+- Point 1 must stay locked to the real location, including when it is off screen. Locking it to a screen position does not work: the view centre is also fixed on screen, so the length would never change.
+- WebXR objects are only valid during their frame. `createAnchor()` and `getPose()` must run inside the session's frame callback, so taps set a flag that the next frame handles.
+- During AR the browser shows only the overlay element, so all controls and messages must be inside `ArOverlay`.
+- Stop the normal camera before starting AR. `requestSession` must follow directly from a tap.
+- When tracking is lost or no surface is found, show no live length and do not allow a point to be placed.
+- AR readings are rounded to 1 mm, 0.1 cm or 0.1 in.
+- AR drawing uses plain WebGL. `three` is not needed.
+- No figure-8 calibration step: ARCore only needs the phone moved slowly from side to side at the start.
+
+## Picture-based behaviour to preserve
 
 - **Points are stored relative to the camera frame (0 to 1), never the screen.** Lengths are a fraction of the frame's longer side. An earlier version used screen positions, and readings went wrong whenever the layout changed or the phone rotated. Do not go back to that.
 - `getFrameLayout()` must match the video's `object-fit: cover`. If one changes, change both.
@@ -66,7 +85,9 @@ A phone web app that measures real lengths with the rear camera.
 
 ## Known limits
 
-- One flat scale: the object must be at the same distance and angle as the calibration object. There is no depth sensing or perspective correction.
+- AR needs Chrome on an ARCore-supported Android phone. It is approximate, so for small objects the credit card method is likely better. Plain, shiny or dark surfaces are hard to detect.
+- AR has only been tested against a simulated WebXR device, **not real ARCore**.
+- Picture-based measuring uses one flat scale: the object must be at the same distance and angle as the calibration object. It has no depth sensing or perspective correction.
 - Calibrating by distance depends on the phone's real camera angle and on the distance entered. A 10% error in distance gives a 10% error in length. The 70 degree value has not been checked against a real phone, and it assumes 1x zoom.
 - The line is straight. It does not trace curves.
 - There is no automatic edge detection or object recognition.
@@ -155,6 +176,14 @@ export function formatValue(mm, unit) {
   return fraction ? `${grouped}.${fraction}` : grouped;
 }
 
+// AR readings are good to about a centimetre, so show fewer decimals.
+export function formatLength(mm, unit) {
+  return mmToUnit(mm, unit).toLocaleString("en-US", {
+    minimumFractionDigits: unit === "mm" ? 0 : 1,
+    maximumFractionDigits: unit === "mm" ? 0 : 1,
+  });
+}
+
 export function formatReference(mm, unit) {
   return `${formatValue(mm, unit)} ${UNITS[unit]?.label ?? unit}`;
 }
@@ -233,6 +262,131 @@ export function clearCalibration() {
   } catch {
     /* ignore */
   }
+}
+```
+
+### `src/lib/ar.js`
+
+```js
+// Geometry and drawing for AR measuring. Positions are { x, y, z } in metres in
+// the AR session's own space, so distances are real and need no calibration.
+
+export function distanceMm(a, b) {
+  return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) * 1000;
+}
+
+// Column-major 4x4 multiply, as WebXR and WebGL use.
+export function multiply(a, b) {
+  const out = new Float32Array(16);
+  for (let col = 0; col < 4; col += 1) {
+    for (let row = 0; row < 4; row += 1) {
+      let sum = 0;
+      for (let k = 0; k < 4; k += 1) sum += a[k * 4 + row] * b[col * 4 + k];
+      out[col * 4 + row] = sum;
+    }
+  }
+  return out;
+}
+
+export function toClip(m, p) {
+  return {
+    x: m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12],
+    y: m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13],
+    w: m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15],
+  };
+}
+
+const NEAR_W = 0.01;
+
+// Projects a line, cutting off any part behind the camera. Null if all of it is.
+export function projectLine(m, a, b) {
+  let from = toClip(m, a);
+  let to = toClip(m, b);
+  if (from.w < NEAR_W && to.w < NEAR_W) return null;
+  const cut = (inside, outside) => {
+    const t = (inside.w - NEAR_W) / (inside.w - outside.w);
+    return {
+      x: inside.x + (outside.x - inside.x) * t,
+      y: inside.y + (outside.y - inside.y) * t,
+      w: NEAR_W,
+    };
+  };
+  if (from.w < NEAR_W) from = cut(to, from);
+  if (to.w < NEAR_W) to = cut(from, to);
+  return [
+    { x: from.x / from.w, y: from.y / from.w },
+    { x: to.x / to.w, y: to.y / to.w },
+  ];
+}
+
+export function projectPoint(m, p) {
+  const clip = toClip(m, p);
+  return clip.w < NEAR_W ? null : { x: clip.x / clip.w, y: clip.y / clip.w };
+}
+
+const VERTEX = "attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }";
+const FRAGMENT = "precision mediump float; uniform vec4 c; void main() { gl_FragColor = c; }";
+
+// Flat shapes in screen space, drawn in the same frame as the camera image so
+// they do not lag behind it.
+export function createRenderer(gl) {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, FRAGMENT],
+  ]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  const position = gl.getAttribLocation(program, "p");
+  const color = gl.getUniformLocation(program, "c");
+  const buffer = gl.createBuffer();
+  let width = 1;
+  let height = 1;
+
+  const fill = (vertices, rgba) => {
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
+    gl.uniform4fv(color, rgba);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, vertices.length / 2);
+  };
+
+  return {
+    begin(viewport) {
+      width = viewport.width;
+      height = viewport.height;
+      gl.viewport(viewport.x, viewport.y, width, height);
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    },
+    line(a, b, thickness, rgba) {
+      const dx = (b.x - a.x) * width;
+      const dy = (b.y - a.y) * height;
+      const length = Math.hypot(dx, dy);
+      if (length < 1e-3) return;
+      const nx = ((-dy / length) * thickness) / width;
+      const ny = ((dx / length) * thickness) / height;
+      fill([a.x + nx, a.y + ny, a.x - nx, a.y - ny, b.x + nx, b.y + ny, b.x - nx, b.y - ny], rgba);
+    },
+    // A disc when inner is 0. Radii are in pixels.
+    ring(center, inner, outer, rgba) {
+      const vertices = [];
+      for (let i = 0; i <= 32; i += 1) {
+        const angle = (i / 32) * Math.PI * 2;
+        for (const radius of [outer, inner]) {
+          vertices.push(
+            center.x + (Math.cos(angle) * radius * 2) / width,
+            center.y + (Math.sin(angle) * radius * 2) / height
+          );
+        }
+      }
+      fill(vertices, rgba);
+    },
+  };
 }
 ```
 
@@ -370,6 +524,194 @@ export function useCamera() {
 }
 ```
 
+### `src/hooks/useArMeasure.js`
+
+```js
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createRenderer, distanceMm, multiply, projectLine, projectPoint } from "@/lib/ar";
+
+const GREEN = [0.29, 0.87, 0.5, 1];
+const WHITE = [1, 1, 1, 1];
+const DARK = [0.05, 0.05, 0.09, 1];
+
+const IDLE = { active: false, tracking: false, aiming: false, placed: 0, mm: null };
+
+function describeError(error) {
+  if (error?.name === "NotAllowedError" || error?.name === "SecurityError") {
+    return "AR was blocked. Allow camera and AR access for this site, then try again.";
+  }
+  if (error?.name === "NotSupportedError") {
+    return "This phone or browser can't run AR here. Use Chrome on an Android phone with Google Play Services for AR.";
+  }
+  return "AR could not start. Update Chrome and Google Play Services for AR, then try again.";
+}
+
+const copyPosition = ({ x, y, z }) => ({ x, y, z });
+
+/**
+ * Runs a WebXR AR session (ARCore on Android). A ray from the centre of the
+ * screen finds the real surface being aimed at. Points are locked to the room,
+ * so they stay put when the phone moves, even out of view.
+ */
+export function useArMeasure() {
+  const overlayRef = useRef(null);
+  const sessionRef = useRef(null);
+  const busyRef = useRef(false);
+  const pointsRef = useRef([]);
+  const placeRequestedRef = useRef(false);
+  const [supported, setSupported] = useState(null); // null while checking
+  const [state, setState] = useState(IDLE);
+
+  useEffect(() => {
+    let current = true;
+    const check = navigator.xr?.isSessionSupported?.("immersive-ar") ?? Promise.resolve(false);
+    check.then(
+      (value) => current && setSupported(Boolean(value)),
+      () => current && setSupported(false)
+    );
+    return () => {
+      current = false;
+      sessionRef.current?.end().catch(() => {});
+    };
+  }, []);
+
+  const releasePoints = () => {
+    placeRequestedRef.current = false;
+    pointsRef.current.forEach((point) => {
+      point.removed = true;
+      point.anchor?.delete();
+    });
+    pointsRef.current = [];
+  };
+
+  const addPoint = (position, hitResult) => {
+    const point = { position, anchor: null, removed: false };
+    pointsRef.current = [...pointsRef.current, point];
+    // Anchors are optional: without one the point keeps its position in the room.
+    hitResult.createAnchor?.().then(
+      (anchor) => {
+        if (point.removed) anchor.delete();
+        else point.anchor = anchor;
+      },
+      () => {}
+    );
+  };
+
+  // Resolves to null on success, or a message to show.
+  const start = useCallback(async () => {
+    if (sessionRef.current || busyRef.current) return null;
+    if (!navigator.xr) return describeError({ name: "NotSupportedError" });
+    busyRef.current = true;
+    let session;
+    try {
+      session = await navigator.xr.requestSession("immersive-ar", {
+        requiredFeatures: ["hit-test", "dom-overlay"],
+        optionalFeatures: ["anchors"],
+        domOverlay: { root: overlayRef.current },
+      });
+      sessionRef.current = session;
+      session.addEventListener("end", () => {
+        releasePoints();
+        placeRequestedRef.current = false;
+        sessionRef.current = null;
+        setState(IDLE);
+      });
+
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl", { xrCompatible: true, alpha: true });
+      if (!gl) throw new Error("WebGL is unavailable");
+      const layer = new window.XRWebGLLayer(session, gl);
+      session.updateRenderState({ baseLayer: layer });
+      const renderer = createRenderer(gl);
+      const space = await session.requestReferenceSpace("local");
+      const viewerSpace = await session.requestReferenceSpace("viewer");
+      const hitSource = await session.requestHitTestSource({ space: viewerSpace });
+
+      const onFrame = (_time, frame) => {
+        session.requestAnimationFrame(onFrame);
+        const pose = frame.getViewerPose(space);
+        const tracking = Boolean(pose) && !pose.emulatedPosition;
+
+        const result = tracking ? frame.getHitTestResults(hitSource)[0] : null;
+        const hitPose = result?.getPose(space);
+        const aim = hitPose ? copyPosition(hitPose.transform.position) : null;
+
+        // Taps are handled here because WebXR only allows anchors to be created
+        // while the frame that found the surface is active.
+        if (placeRequestedRef.current) {
+          placeRequestedRef.current = false;
+          if (aim && pointsRef.current.length < 2) addPoint(aim, result);
+        }
+
+        // ARCore refines its map as it goes; anchored points follow it.
+        const points = pointsRef.current;
+        points.forEach((point) => {
+          const anchorPose = point.anchor && frame.getPose(point.anchor.anchorSpace, space);
+          if (anchorPose) point.position = copyPosition(anchorPose.transform.position);
+        });
+
+        const end = points[1]?.position ?? (points.length === 1 ? aim : null);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, layer.framebuffer);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (tracking) {
+          for (const view of pose.views) {
+            const viewport = layer.getViewport(view);
+            const matrix = multiply(view.projectionMatrix, view.transform.inverse.matrix);
+            const unit = Math.min(viewport.width, viewport.height) / 360;
+            renderer.begin(viewport);
+            if (end) {
+              const line = projectLine(matrix, points[0].position, end);
+              if (line) renderer.line(line[0], line[1], 3 * unit, GREEN);
+            }
+            points.forEach((point) => {
+              const at = projectPoint(matrix, point.position);
+              if (!at) return;
+              renderer.ring(at, 0, 8 * unit, DARK);
+              renderer.ring(at, 0, 6 * unit, GREEN);
+            });
+            if (aim && points.length < 2) {
+              const at = projectPoint(matrix, aim);
+              if (at) {
+                renderer.ring(at, 15 * unit, 18 * unit, WHITE);
+                renderer.ring(at, 0, 2.5 * unit, WHITE);
+              }
+            }
+          }
+        }
+
+        const next = {
+          active: true,
+          tracking,
+          aiming: Boolean(aim),
+          placed: points.length,
+          mm: end ? Math.round(distanceMm(points[0].position, end)) : null,
+        };
+        setState((prev) => (Object.keys(next).every((key) => prev[key] === next[key]) ? prev : next));
+      };
+      session.requestAnimationFrame(onFrame);
+      setState({ ...IDLE, active: true });
+      return null;
+    } catch (error) {
+      await session?.end().catch(() => {});
+      return describeError(error);
+    } finally {
+      busyRef.current = false;
+    }
+  }, []);
+
+  const placePoint = useCallback(() => {
+    placeRequestedRef.current = true;
+  }, []);
+
+  const clear = useCallback(releasePoints, []);
+  const stop = useCallback(() => sessionRef.current?.end().catch(() => {}), []);
+
+  return { overlayRef, supported, ...state, start, stop, placePoint, clear };
+}
+```
+
 ### `src/components/measure/MeasureApp.jsx`
 
 ```jsx
@@ -391,6 +733,8 @@ import {
   unitToMm,
   unitsPerMmFromDistance,
 } from "@/lib/measure";
+import { useArMeasure } from "@/hooks/useArMeasure";
+import ArOverlay from "@/components/measure/ArOverlay";
 import CameraStage from "@/components/measure/CameraStage";
 import TopBar from "@/components/measure/TopBar";
 import MeasurementReadout from "@/components/measure/MeasurementReadout";
@@ -420,6 +764,7 @@ function getStatus({ cameraStatus, cameraError, mode, points, calibration }) {
 export default function MeasureApp() {
   const camera = useCamera();
   const { frameSize } = camera;
+  const ar = useArMeasure();
   const [mode, setMode] = useState("calibrate");
   const [unit, setUnit] = useState("mm");
   const [points, setPoints] = useState([]);
@@ -536,6 +881,16 @@ export default function MeasureApp() {
     toast.success(`Estimated scale set for ${distanceMm} mm away`);
   };
 
+  const handleStartAr = async () => {
+    // AR needs the camera to itself.
+    if (camera.isLive) {
+      camera.stop();
+      clearPoints();
+    }
+    const problem = await ar.start();
+    if (problem) toast.error(problem);
+  };
+
   const handleCycleUnit = () => {
     setUnit((current) => UNIT_ORDER[(UNIT_ORDER.indexOf(current) + 1) % UNIT_ORDER.length]);
   };
@@ -590,6 +945,8 @@ export default function MeasureApp() {
           <ControlBar
             mode={mode}
             onModeChange={handleModeChange}
+            onStartAr={handleStartAr}
+            arSupported={ar.supported}
             onOpenDistance={() => setDistanceOpen(true)}
             isLive={camera.isLive}
             isStarting={camera.isStarting}
@@ -617,8 +974,122 @@ export default function MeasureApp() {
           onSubmit={handleDistanceSubmit}
         />
         <AccuracyDialog open={accuracyOpen} onOpenChange={setAccuracyOpen} />
+        <ArOverlay ar={ar} unit={unit} onCycleUnit={handleCycleUnit} />
         <PwaRegister />
       </div>
+    </div>
+  );
+}
+```
+
+### `src/components/measure/ArOverlay.jsx`
+
+```jsx
+import { ArrowLeftRight, Plus, RotateCcw, X } from "lucide-react";
+import { formatLength, UNITS } from "@/lib/measure";
+
+function getHint({ tracking, aiming, placed }) {
+  if (placed === 2) return "Both points are locked. Walk around to check them.";
+  if (!tracking) return "Finding your position. Move the phone slowly from side to side.";
+  if (!aiming) {
+    return placed === 1
+      ? "Point 1 is locked. Aim at a surface to continue the line."
+      : "Aim at a surface and move the phone slowly from side to side until a ring appears.";
+  }
+  return placed === 1
+    ? "Point 1 is locked. Aim the ring at the other end, then tap."
+    : "Aim the ring at the first end, then tap.";
+}
+
+// The controls shown over the camera during AR. The browser displays only this
+// element while AR runs, so it must hold everything the user needs.
+export default function ArOverlay({ ar, unit, onCycleUnit }) {
+  const { active, aiming, placed, mm } = ar;
+  const done = placed === 2;
+  const canPlace = aiming && !done;
+
+  return (
+    <div
+      ref={ar.overlayRef}
+      onClick={canPlace ? ar.placePoint : undefined}
+      className={active ? "fixed inset-0 z-50 select-none font-body text-white" : "hidden"}
+    >
+      {active && (
+        <>
+          <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top,0px)+14px)]">
+            <p
+              role="status"
+              className="rounded-2xl bg-[#0f0f1a]/85 px-4 py-2.5 text-[13px] leading-snug text-white/90"
+            >
+              {getHint(ar)}
+            </p>
+            <button
+              type="button"
+              aria-label="Exit AR"
+              onClick={(event) => {
+                event.stopPropagation();
+                ar.stop();
+              }}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0f0f1a]/85 active:scale-[0.96]"
+            >
+              <X className="h-5 w-5" strokeWidth={2.2} />
+            </button>
+          </div>
+
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="absolute inset-x-0 bottom-0 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+18px)]"
+          >
+            <div className="mx-auto max-w-[420px] rounded-2xl bg-[#0f0f1a]/90 p-4">
+              <div className="flex items-end justify-between gap-3">
+                <p data-testid="ar-reading" className="flex items-end gap-2 text-[#4ade80]">
+                  <span className="font-mono text-[44px] font-bold leading-none tracking-tight tabular-nums">
+                    {mm == null ? "--" : formatLength(mm, unit)}
+                  </span>
+                  <span className="text-lg font-semibold">{UNITS[unit].label}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={onCycleUnit}
+                  aria-label="Change units"
+                  className="flex h-11 items-center gap-1.5 rounded-xl border border-white/15 px-3 text-[12px] font-semibold text-white/85 active:scale-[0.98]"
+                >
+                  <ArrowLeftRight className="h-4 w-4" strokeWidth={2.1} />
+                  Units
+                </button>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                {placed === 1 && (
+                  <button
+                    type="button"
+                    onClick={ar.clear}
+                    className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 text-[13px] font-semibold text-white/85 active:scale-[0.98]"
+                  >
+                    <RotateCcw className="h-4 w-4" strokeWidth={2.1} />
+                    Redo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={done ? ar.clear : ar.placePoint}
+                  disabled={!done && !aiming}
+                  className="flex h-12 flex-[1.8] items-center justify-center gap-2 rounded-xl bg-[#4ade80] text-[14px] font-bold text-[#06210f] active:scale-[0.98] disabled:opacity-40"
+                >
+                  {done ? (
+                    "New measurement"
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4" strokeWidth={2.6} />
+                      {`Set point ${placed + 1}`}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -1022,7 +1493,7 @@ export default function MeasurementReadout({
 ### `src/components/measure/ControlBar.jsx`
 
 ```jsx
-import { ArrowLeftRight, Camera, CameraOff, Eraser, MoveVertical, Ruler, Target } from "lucide-react";
+import { ArrowLeftRight, Box, Camera, CameraOff, Eraser, MoveVertical, Ruler, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const MODES = [
@@ -1033,6 +1504,8 @@ const MODES = [
 export default function ControlBar({
   mode,
   onModeChange,
+  onStartAr,
+  arSupported,
   onOpenDistance,
   isLive,
   isStarting,
@@ -1069,16 +1542,31 @@ export default function ControlBar({
         })}
       </div>
 
-      {mode === "calibrate" && (
+      <div className="mt-2 flex gap-2">
         <button
           type="button"
-          onClick={onOpenDistance}
-          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 text-[12px] font-semibold text-amber-300 transition-colors active:scale-[0.98]"
+          onClick={onStartAr}
+          className={cn(
+            "flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-[12px] font-bold transition-colors active:scale-[0.98]",
+            arSupported
+              ? "bg-[#4ade80] text-[#06210f]"
+              : "border border-white/10 bg-white/[0.06] text-white/45"
+          )}
         >
-          <MoveVertical className="h-4 w-4" strokeWidth={2.1} />
-          Calibrate by distance
+          <Box className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+          Measure in AR
         </button>
-      )}
+        {mode === "calibrate" && (
+          <button
+            type="button"
+            onClick={onOpenDistance}
+            className="flex h-11 flex-[1.25] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/30 bg-amber-400/10 text-[12px] font-semibold text-amber-300 transition-colors active:scale-[0.98]"
+          >
+            <MoveVertical className="h-4 w-4 shrink-0" strokeWidth={2.1} />
+            Calibrate by distance
+          </button>
+        )}
+      </div>
 
       <div className="mt-2 flex gap-2">
         <button

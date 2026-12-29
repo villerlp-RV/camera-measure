@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Camera, CameraOff, Eraser, MoveVertical, Ruler, Target } from "lucide-react";
+import { ArrowLeftRight, Box, Camera, CameraOff, Eraser, MoveVertical, Ruler, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const MODES = [
@@ -9,6 +9,8 @@ const MODES = [
 export default function ControlBar({
   mode,
   onModeChange,
+  onStartAr,
+  arSupported,
   onOpenDistance,
   isLive,
   isStarting,
@@ -45,16 +47,31 @@ export default function ControlBar({
         })}
       </div>
 
-      {mode === "calibrate" && (
+      <div className="mt-2 flex gap-2">
         <button
           type="button"
-          onClick={onOpenDistance}
-          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 text-[12px] font-semibold text-amber-300 transition-colors active:scale-[0.98]"
+          onClick={onStartAr}
+          className={cn(
+            "flex h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-[12px] font-bold transition-colors active:scale-[0.98]",
+            arSupported
+              ? "bg-[#4ade80] text-[#06210f]"
+              : "border border-white/10 bg-white/[0.06] text-white/45"
+          )}
         >
-          <MoveVertical className="h-4 w-4" strokeWidth={2.1} />
-          Calibrate by distance
+          <Box className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+          Measure in AR
         </button>
-      )}
+        {mode === "calibrate" && (
+          <button
+            type="button"
+            onClick={onOpenDistance}
+            className="flex h-11 flex-[1.25] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/30 bg-amber-400/10 text-[12px] font-semibold text-amber-300 transition-colors active:scale-[0.98]"
+          >
+            <MoveVertical className="h-4 w-4 shrink-0" strokeWidth={2.1} />
+            Calibrate by distance
+          </button>
+        )}
+      </div>
 
       <div className="mt-2 flex gap-2">
         <button
