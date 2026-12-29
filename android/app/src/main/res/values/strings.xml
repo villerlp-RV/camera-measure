@@ -147,4 +147,8 @@
     <string name="depth_done_level">This spot is about level with the surface.</string>
     <string name="set_surface">Set surface</string>
     <string name="version">Version %1$s</string>
+    <string name="capture">Save a picture of this measurement</string>
+    <string name="capture_saved">Picture saved to your gallery, in Camera Measure.</string>
+    <string name="capture_failed">The picture could not be saved. Try again.</string>
+    <string name="capture_footer">%1$s, Camera Measure %2$s</string>
 </resources>

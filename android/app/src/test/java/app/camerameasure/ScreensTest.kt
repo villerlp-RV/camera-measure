@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.7", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.8", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -127,6 +127,8 @@ class ScreensTest {
         }
         val details = screen.findViewById<TextView>(R.id.details).text.toString()
         assertEquals("Width 66.0 cm\nDepth 43.0 cm\nHeight 41.0 cm\nVolume 116.4 L", details)
+        assertEquals("Object", screen.caption(0).title)
+        assertEquals(details, screen.caption(0).details)
     }
 
     @Test fun pitScreenFitsAtEveryStep() {
@@ -205,6 +207,39 @@ class ScreensTest {
             assertEquals(false, screen.findViewById<View>(R.id.primary).isEnabled)
         }
         shot(screen.window.decorView, "too-close")
+    }
+
+    @Test fun savedPictureHoldsTheViewTheLabelAndTheFigures() {
+        val screen = Robolectric.buildActivity(DepthActivity::class.java).create().start().visible().get()
+        screen.state = DepthState(DepthCapture.Step.DONE, false, -0.086f, Problem.NONE)
+        screen.showState()
+        val line = ScreenLine(ScreenPoint(140f, 980f), ScreenPoint(590f, 844f))
+        screen.showLabels(listOf(LineLabel(line, 0.086f, true)))
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val root = screen.window.decorView
+        val camera = createBitmap(root.width, root.height).apply { eraseColor(android.graphics.Color.GRAY) }
+        val labels = createBitmap(root.width, root.height)
+        screen.findViewById<View>(R.id.labels).draw(Canvas(labels))
+        val caption = screen.caption(1_700_000_000_000)
+        assertEquals("Depth  8.6 cm", caption.title)
+        assertEquals(screen.getString(R.string.depth_done_in), caption.details)
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.8"))
+        val picture = Snapshot(app).compose(camera, labels, caption)
+        assertEquals(root.width, picture.width)
+        assertTrue(picture.height > root.height)
+        assertEquals(android.graphics.Color.GRAY, picture.getPixel(5, 5))
+        save(picture, "capture")
+        assertTrue(Snapshot(app).saveToShare(picture).length() > 5_000)
+    }
+
+    @Test fun pictureGoesToTheGallery() {
+        val uri = Snapshot(app).saveToGallery(createBitmap(20, 20), 5L)
+        val insert = shadowOf(app.contentResolver).insertStatements.single().contentValues
+        assertEquals("Pictures/Camera Measure", insert.getAsString("relative_path"))
+        assertEquals("image/jpeg", insert.getAsString("mime_type"))
+        val update = shadowOf(app.contentResolver).updateStatements.single()
+        assertEquals(uri, update.uri)
+        assertEquals(0, update.contentValues.getAsInteger("is_pending"))
     }
 
     @Test fun depthScreenFitsAtEveryStep() {

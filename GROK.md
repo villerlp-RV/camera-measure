@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.7, read this first
+## Status: version 1.8, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- The code is on the `main` branch.
+- Version 1.7 is on the `main` branch. Version 1.8, which adds the picture button, is on `claude/android-app`, waiting for the user's approval.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
 - Already in place: autofocus, anchors, taps handled on the GL thread, no readings or taps while tracking is lost, a unit choice that is remembered, undo, a mode switcher, a lock pulse, slow-down and low-light hints, saved rooms, and an AR details panel.
@@ -20,6 +20,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 - **Measure depth from a surface.** The first tap locks any flat surface, such as a wall, panel or floor. The second gives how far a spot is in or out from it, measured square to the surface.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it), then add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
 - Rooms are saved on the phone. A plan can be shared as a PDF or a picture.
+- **Save a picture.** The camera button at the top right, in every mode, saves the camera view with its lines and labels to the phone's gallery, in an album called Camera Measure. The buttons are left out. A strip below gives the mode, the figures, the date and the app version, plus the AR details if they are showing. On Android 9 and older it opens the share sheet instead, as the gallery would need an extra permission there.
 - Units: cm, mm, m, in, ft.
 
 ## Design direction
@@ -33,6 +34,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 - `RoomCapture` (in `Room.kt`), `HeightCapture`, `BoxCapture`, `DepthCapture` and `PitCapture` (in `Pit.kt`) hold the logic for each mode with no Android or AR code, so they can be tested.
 - The mode switcher shows only before anything is placed, so a stray tap cannot lose a measurement.
 - Holding a finger on the hint at the top shows AR details: app version, tracking state, number of surfaces, what the ring is aimed at and how far away, autofocus and depth.
+- `ArActivity.capture` copies the camera surface with `PixelCopy`, because drawing the views leaves it blank. `Snapshot` adds the labels and the strip, and saves the result.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.
 
 ## Rules
@@ -57,7 +59,7 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit and depth modes have not been confirmed on a phone. Height mode runs on a phone, but it has only been checked on a leaning laptop lid, and not yet on something upright.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit and depth modes have not been confirmed on a phone. The picture button has not been tried on a phone either. Height mode runs on a phone, but it has only been checked on a leaning laptop lid, and not yet on something upright.
 
 ## Not built yet
 
@@ -123,6 +125,7 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `RoomActivity.kt`, `RoomRenderer.kt`, `Room.kt` | Room mode and the saved room format |
 | `RoomStore.kt` | Saved rooms, one JSON file each |
 | `PlanActivity.kt`, `PlanDrawing.kt`, `PlanExport.kt`, `RoomView.kt` | Floor plan, 3D view, PDF and picture |
+| `Snapshot.kt` | Making and saving the picture of a measurement |
 | `CloseCheck.kt` | Refusing to measure from too close |
 | `EdgeCheck.kt` | Choosing the object, not the background, at an edge |
 | `Geometry.kt` | Points, lines of sight, projection, label placement |

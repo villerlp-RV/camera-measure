@@ -4,23 +4,32 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.opengl.GLSurfaceView
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.text.format.DateUtils
 import android.view.HapticFeedbackConstants
+import android.view.PixelCopy
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
+import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -33,6 +42,8 @@ import com.google.ar.core.exceptions.CameraNotAvailableException
 import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException
 import com.google.ar.core.exceptions.UnavailableException
 import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
+import java.io.IOException
+import kotlin.concurrent.thread
 
 /** The length unit chosen last, shared by every screen. */
 object UnitSetting {
@@ -101,6 +112,7 @@ abstract class ArActivity : ComponentActivity() {
             setOnClickListener { onAimTapped() }
         }
         binding.back.setOnClickListener { finish() }
+        binding.capture.setOnClickListener { capture() }
         for (mode in Mode.entries) {
             val button = mode.button(binding)
             button.isSelected = mode.screen == javaClass
@@ -151,9 +163,79 @@ abstract class ArActivity : ComponentActivity() {
         )
     }
 
+    private var reading: Float? = null
+
     protected fun showReading(metres: Float?) {
+        reading = metres
         binding.reading.text = metres?.let(unit::value) ?: getString(R.string.no_reading)
         binding.readingUnit.text = unit.label
+    }
+
+    /** Said next to the figures in a saved picture, where a mode has something to add. */
+    protected open val captureNote: Int? = null
+
+    internal fun caption(time: Long): Snapshot.Caption {
+        val mode = Mode.entries.first { it.screen == javaClass }.button(binding) as TextView
+        // A finished object or pit lists its sizes instead of one reading.
+        val metres = reading.takeIf { binding.readingRow.isVisible }
+        val title = if (metres == null) mode.text.toString() else "${mode.text}  ${unit.format(metres)}"
+        val details = listOfNotNull(
+            binding.details.text.toString().takeIf { binding.details.isVisible },
+            captureNote?.let(::getString),
+        )
+        val date = DateUtils.formatDateTime(
+            this, time,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
+        )
+        val small = listOfNotNull(
+            getString(R.string.capture_footer, date, versionName()),
+            binding.diagnostics.text.toString().takeIf { binding.diagnostics.isVisible && it.isNotBlank() },
+        )
+        return Snapshot.Caption(title, details.joinToString("\n"), small.joinToString("\n"))
+    }
+
+    /** Saves the camera view, the lines and the figures, without the buttons. */
+    private fun capture() {
+        val surface = binding.surface
+        if (session == null || surface.width == 0 || !surface.holder.surface.isValid) return
+        tick()
+        binding.capture.isEnabled = false
+        val time = System.currentTimeMillis()
+        val caption = caption(time)
+        // The labels are ordinary views, so the camera surface does not hold them.
+        val labels = createBitmap(surface.width, surface.height).also { binding.labels.draw(Canvas(it)) }
+        val camera = createBitmap(surface.width, surface.height)
+        PixelCopy.request(surface, camera, { result ->
+            if (result == PixelCopy.SUCCESS) {
+                thread { save(camera, labels, caption, time) }
+            } else {
+                captured(R.string.capture_failed)
+            }
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    private fun save(camera: Bitmap, labels: Bitmap, caption: Snapshot.Caption, time: Long) {
+        val snapshot = Snapshot(applicationContext)
+        try {
+            val picture = snapshot.compose(camera, labels, caption)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                snapshot.saveToGallery(picture, time)
+                runOnUiThread { captured(R.string.capture_saved) }
+            } else {
+                val file = snapshot.saveToShare(picture)
+                runOnUiThread {
+                    captured(null)
+                    if (!isFinishing) PlanExport(this).share(file, Snapshot.TYPE)
+                }
+            }
+        } catch (_: IOException) {
+            runOnUiThread { captured(R.string.capture_failed) }
+        }
+    }
+
+    private fun captured(message: Int?) {
+        binding.capture.isEnabled = true
+        if (message != null) Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
     }
 
     protected fun tick() {
