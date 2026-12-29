@@ -57,7 +57,7 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit, height and depth modes have not been confirmed on a phone.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit and depth modes have not been confirmed on a phone. Height mode runs on a phone, but its one checked reading was too big.
 
 ## Not built yet
 
@@ -82,18 +82,20 @@ Keep every reading rather than an average, because the pattern shows the cause:
 
 ## Readings so far
 
-All are from the user's screenshots of an older build, version 1.3 or earlier.
+All are from the user's screenshots. The first three rows are from an older build, version 1.3 or earlier. The last is from 1.5 or later, as Height mode is in it, but the exact version is not known.
 
 | What | App | Real size | What it shows |
 |---|---|---|---|
 | Ruler, lying on a laptop | 12.0 in | about 11.8 in between the markers | Good. Both points were on the ruler |
 | Laptop lid, side to side | 23.6 in | about 16 in, estimated | Points probably landed on things behind the lid. 1.7 looks for the nearer surface at an edge |
 | Zip tie head, a few inches away | 2.3 in | about 0.3 in, estimated | Too close. Refused since 1.6 |
+| Laptop screen, Height mode | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much. The cause is not settled: the lid leans back, which Height mode does not allow for, and the base was on a dark, glossy screen, where the distance may be wrong |
 
 ## Known limits
 
 - Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 12 in away.
 - Dark, glossy or very plain things, such as a switched-off screen, may not be seen at all. The edge check cannot help there.
+- Height mode is for upright things. On something that leans back, looking down at it makes the reading too big. Use Length there.
 - The lens check works only on phones whose camera reports real focus distances.
 - Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
 - Height mode needs the top to be straight above the base. If it is set back or leans, the reading is wrong.
