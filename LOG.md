@@ -42,13 +42,13 @@ Last updated: December 29, 2026, version 1.12.
 | 1.6 | Refuses to measure when the phone is too close | No |
 | 1.6 | Pit mode says when a spot is too shallow | No |
 | 1.7 | Measures the object, not the background, at an edge | No |
-| 1.7 | Version number on the start screen and in the AR details | No |
+| 1.7 | Version number on the start screen and in the AR details | Start screen |
 | 1.8 | Camera button that saves a picture with the figures below it | Button only |
 | 1.9 | Room height straight up from a corner | No |
 | 1.9 | Room aim stops at a wall | No |
 | 1.9 | Calibrate, from something of known length | Button only |
 | 1.10 | Mode drop-down in place of six buttons | No |
-| 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | No |
+| 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | Runs, and still lets points be placed. Not yet seen refusing |
 | 1.12 | Object mode refuses a second corner that is behind the first | No |
 
 ## Failures
@@ -65,7 +65,7 @@ Last updated: December 29, 2026, version 1.12.
 | F8 | 1.8 | Room mode showed 420.2 in and would not go up a wall | It measured through the wall to the floor far behind it | 1.9 stops at the wall | Fixed, not confirmed |
 | F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
-| F11 | 1.10 or 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
+| F11 | 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
 
 ## Readings
 
