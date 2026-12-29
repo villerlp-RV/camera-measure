@@ -1,0 +1,120 @@
+# Camera Measure: running log
+
+A record of features, failures and other findings for later review. `GROK.md` describes the app as it is now. This file keeps the history.
+
+**How to keep it up to date**
+
+- Add new entries at the bottom of a table. Give failures and tests the next number.
+- Do not delete or reword an old entry when things change. Update its status instead.
+- Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
+- Leave out names, addresses and anything private that shows in a screenshot.
+
+Last updated: December 29, 2026, version 1.10.
+
+## Open now
+
+| What | Needed to close it |
+|---|---|
+| Length accuracy is not proven | About 12 in, 3 ft and 6 to 7 ft, three times each, against a tape (T1) |
+| Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
+| Fixes F4, F5, F6, F8 and F9 have not been seen working on a phone | Repeat each case on the current version |
+| Object, Pit and Depth have not been checked against a tape | One known size in each |
+| Calibrate, the mode drop-down and saved pictures have not been confirmed on a phone | Try each one |
+
+## Features
+
+"Seen on a phone" means a screenshot showed it running. It does not mean that it is accurate.
+
+| Version | Feature | Seen on a phone |
+|---|---|---|
+| 1.0 | Length mode, with point 1 locked, a line that follows the aim and the live distance above it | Yes |
+| 1.0 | Room mode: corners, height, doors, windows, floor plan, 3D view, areas and volume | Marking corners only |
+| 1.0 | Saved rooms, and sharing a plan as a PDF or picture | No |
+| 1.0 | Continuous autofocus | Yes, sharp image |
+| 1.0 | Units: cm, mm, m, in, ft | Inches |
+| 1.1 | Object mode: width, depth, height and volume | No |
+| 1.2 | Pit mode: depth below ground | Opened, no depth reading yet |
+| 1.3 | Pit length, width and volume, and Depth only | Length and width shown |
+| 1.4 | Switching modes while measuring, undo, start over, a pulse when a point locks, AR details | Undo |
+| 1.5 | Height mode | Yes |
+| 1.6 | Depth mode: how far a spot is in or out from a flat surface | No |
+| 1.6 | Refuses to measure when the phone is too close | No |
+| 1.6 | Pit mode says when a spot is too shallow | No |
+| 1.7 | Measures the object, not the background, at an edge | No |
+| 1.7 | Version number on the start screen and in the AR details | No |
+| 1.8 | Camera button that saves a picture with the figures below it | Button only |
+| 1.9 | Room height straight up from a corner | No |
+| 1.9 | Room aim stops at a wall | No |
+| 1.9 | Calibrate, from something of known length | No |
+| 1.10 | Mode drop-down in place of six buttons | No |
+
+## Failures
+
+| No. | Version | What happened | Cause | What was done | Status |
+|---|---|---|---|---|---|
+| F1 | Website | The picture was out of focus | The web page could not reliably control the camera's focus | Moved to a native Android app with autofocus on | Fixed, seen on a phone in 1.0 |
+| F2 | Website | The distance was not shown live above the line | Not built that way | Label follows the line in the native app | Fixed, seen on a phone in 1.0 |
+| F3 | 1.0 | A cooler in a truck bed could not be measured in Room mode | Room corners always land on the floor | Object mode added in 1.1 | Object mode not confirmed |
+| F4 | 1.3 or earlier | A zip tie head read 2.3 in, and is about 0.3 in | Phone only a few inches away, so AR probably locked onto something behind it | 1.6 refuses to measure that close | Fixed, not confirmed. Zip ties are still too small to measure |
+| F5 | 1.3 or earlier | Pit mode gave no depth on the zip tie, and did not say why | Pits under 1.2 in deep are ignored | 1.6 says the spot is too shallow | Fixed, not confirmed |
+| F6 | 1.3 or earlier | A laptop lid read 23.6 in wide, and is about 16 in | Points probably landed on things behind the lid | 1.7 takes the nearer surface at an edge | Fixed, not confirmed |
+| F7 | 1.5 or later | Height mode read 10.9 in for about 8.6 in on a laptop screen | Probably the dark, glossy screen, and partly the lean of the lid | No code change. Put tape or a sticky note on the spot. With notes the error fell to about 0.5 in | Known limit |
+| F8 | 1.8 | Room mode showed 420.2 in and would not go up a wall | It measured through the wall to the floor far behind it | 1.9 stops at the wall | Fixed, not confirmed |
+| F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
+
+## Readings
+
+None used calibration. "Estimated" means that nobody measured the real size.
+
+| No. | Version | What | App | Real size | Error |
+|---|---|---|---|---|---|
+| R1 | 1.3 or earlier | 12-inch ruler, Length | 12.0 in | about 11.8 in between the markers | about +0.2 in |
+| R2 | 1.3 or earlier | Laptop lid width, Length | 23.6 in | about 16 in, estimated | about +7.6 in, see F6 |
+| R3 | 1.3 or earlier | Zip tie head, Pit | 2.3 in | about 0.3 in, estimated | about +2 in, see F4 |
+| R4 | 1.5 or later | Laptop screen, Height, bare screen | 10.9 in | about 8.6 in, from a ruler photo | about +2.3 in, see F7 |
+| R5 | 1.5 or later | Laptop screen, Height, sticky notes | 9.6 in | about 9.1 in, from a ruler photo | about +0.5 in, see F7 |
+
+Every error so far is on the high side. Most have a cause of their own, so this is not yet proof that the phone's scale is off. T1 will show it.
+
+## Tests to do
+
+| No. | Test | Result |
+|---|---|---|
+| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | |
+| T2 | Height: a door frame, from 6 to 8 ft back, with a tape | |
+| T3 | Room: the corner from F8, straight up the wall, with a tape | |
+| T4 | Length: the laptop lid from F6, along the gray frame | |
+| T5 | Depth: a recess a few inches deep, with a tape | |
+| T6 | Object: a box or cooler, with a tape | |
+| T7 | Pit: a hole more than 1.2 in deep, with a tape | |
+| T8 | Hold the phone about 4 in from something. It should say it is too close | |
+| T9 | Save a picture. It should reach the gallery and show the camera view | |
+| T10 | Open the mode drop-down and switch modes | |
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| Native Android only. The website is no longer developed | The user's choice. It also gives control of focus and access to ARCore |
+| Similar features to room-measuring apps such as AR Plan 3D, but original code, wording, layout and artwork | The user wants to come close without copying |
+| No fixed correction factor in the app. The user sets their own with Calibrate | Too few readings, and AR's scale can shift each time the app is opened |
+| Calibrate needs at least 2 ft, and refuses corrections over 10% | A small aiming error on something short would spoil every reading, and a large correction means a misplaced point |
+| Modes can be changed only before a point is placed | A stray tap could lose a measurement |
+| Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
+
+## Tips that work
+
+- Put tape or a sticky note on dark, shiny or plain things and aim at that.
+- Stay at least 12 in away and move the phone slowly.
+- Use Length, not Height, on something that leans.
+- Use a ruler or caliper for anything under a few inches.
+
+## Ideas, not started
+
+- A small-items mode: lay the item beside a coin or bank card and scale from a photo.
+- Saving objects and pits, not only rooms.
+- Pits with sloped sides or odd shapes.
+- Several rooms in one plan, and moving a corner after saving.
+- Side views of walls, material costs and DWG export.
+- Automatic room scanning.
+- A signing key of its own, which the Play Store needs. The current one is for testing only.

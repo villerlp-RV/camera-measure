@@ -2,7 +2,7 @@
 
 ## Project Context
 
-**The product is the native Android app in `android/` (Kotlin, ARCore).** Read `GROK.md` before changing it, and run `./gradlew testDebugUnitTest lintDebug` there before finishing. The rules below, including JavaScript only, apply to the older website code in the rest of this repository.
+**The product is the native Android app in `android/` (Kotlin, ARCore).** Read `GROK.md` before changing it, and run `./gradlew testDebugUnitTest lintDebug` there before finishing. Add every new feature, failure, reading and decision to `LOG.md`. The rules below, including JavaScript only, apply to the older website code in the rest of this repository.
 
 This is a Base44 app repository built with **TanStack Start** (React 19, plain JavaScript — no TypeScript): file-based routes, server functions and server routes, server-side rendering by default. Treat it as user-owned application code, keep changes focused on the user's request, and preserve the conventions below.
 
