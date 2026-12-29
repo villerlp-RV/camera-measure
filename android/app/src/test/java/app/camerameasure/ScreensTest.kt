@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.9", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.10", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -155,7 +155,7 @@ class ScreensTest {
         val tape = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
         val modes = tape.findViewById<View>(R.id.modes)
         assertEquals(View.VISIBLE, modes.visibility)
-        assertTrue(tape.findViewById<View>(R.id.modeLength).isSelected)
+        assertEquals("Length", (modes as TextView).text.toString())
         tape.findViewById<View>(R.id.hint).performLongClick()
         tape.showDiagnostics(Diagnostics("PAUSED INSUFFICIENT_FEATURES", 12, "plane", 1.234f, 0.103f, true, true))
         shadowOf(android.os.Looper.getMainLooper()).idle()
@@ -170,16 +170,28 @@ class ScreensTest {
             assertEquals(View.GONE, modes.visibility)
             assertEquals(View.VISIBLE, tape.findViewById<View>(R.id.secondary).visibility)
         }
-        tape.findViewById<View>(R.id.modeLength).performClick()
+        fun choose(name: String) {
+            modes.performClick()
+            val list = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            val items = List(list.menu.size()) { list.menu.getItem(it) }
+            assertEquals(listOf("Length", "Height", "Object", "Pit", "Depth", "Room"), items.map { it.title.toString() })
+            assertEquals("Length", items.single { it.isChecked }.title.toString())
+            shadowOf(list).onMenuItemClickListener.onMenuItemClick(items.first { it.title == name })
+        }
+        choose("Pit") // Two points are placed, so nothing may be lost.
         assertNull(shadowOf(tape).nextStartedActivity)
-        tape.findViewById<View>(R.id.modePit).performClick()
+        tape.state = TapeState(problem = Problem.NONE)
+        tape.showState()
+        choose("Length")
+        assertNull(shadowOf(tape).nextStartedActivity)
+        choose("Pit")
         assertEquals(PitActivity::class.java.name, shadowOf(tape).nextStartedActivity.component?.className)
         assertTrue(tape.isFinishing)
     }
 
     @Test fun heightScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(HeightActivity::class.java).create().start().visible().get()
-        assertTrue(screen.findViewById<View>(R.id.modeHeight).isSelected)
+        assertEquals("Height", screen.findViewById<TextView>(R.id.modes).text.toString())
         for (step in HeightCapture.Step.entries) {
             screen.state = HeightState(step, true, 2.032f.takeIf { step != HeightCapture.Step.BASE }, Problem.NONE)
             screen.showState()
@@ -223,7 +235,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000)
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.9"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.10"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -276,7 +288,7 @@ class ScreensTest {
 
     @Test fun depthScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(DepthActivity::class.java).create().start().visible().get()
-        assertTrue(screen.findViewById<View>(R.id.modeDepth).isSelected)
+        assertEquals("Depth", screen.findViewById<TextView>(R.id.modes).text.toString())
         for (step in DepthCapture.Step.entries) for (aiming in listOf(true, false)) {
             val start = step == DepthCapture.Step.SURFACE
             screen.state = DepthState(step, aiming, (-0.086f).takeIf { !start }, Problem.NONE)
@@ -289,16 +301,11 @@ class ScreensTest {
         }
     }
 
-    /** A narrow phone, where the row of modes is tightest. */
-    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi") fun modeNamesFitOnANarrowPhone() {
-        val screen = Robolectric.buildActivity(HeightActivity::class.java).create().start().visible().get()
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi") fun startFitsOnANarrowPhone() {
+        val screen = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
         shadowOf(android.os.Looper.getMainLooper()).idle()
-        for (id in listOf(R.id.modeLength, R.id.modeHeight, R.id.modeObject, R.id.modePit, R.id.modeDepth, R.id.modeRoom)) {
-            val button = screen.findViewById<TextView>(id)
-            val room = button.width - button.paddingLeft - button.paddingRight
-            assertTrue("${button.text}", button.paint.measureText(button.text.toString()) <= room)
-        }
-        shot(screen.window.decorView, "height-narrow")
+        assertNothingClipped(screen.window.decorView)
+        shot(screen.window.decorView, "tape-narrow")
     }
 
     @Test fun roomScreenFitsAtEveryStep() {

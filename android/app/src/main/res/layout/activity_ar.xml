@@ -76,78 +76,14 @@
                 android:textSize="12sp"
                 android:visibility="gone" />
 
-            <LinearLayout
+            <Button
                 android:id="@+id/modes"
+                style="@style/Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/modeLength"
-                        style="@style/Button.Mode"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="@string/mode_length" />
-
-                    <Button
-                        android:id="@+id/modeHeight"
-                        style="@style/Button.Mode"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="@string/mode_height" />
-
-                    <Button
-                        android:id="@+id/modeObject"
-                        style="@style/Button.Mode"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/mode_object" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/modePit"
-                        style="@style/Button.Mode"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="@string/mode_pit" />
-
-                    <Button
-                        android:id="@+id/modeDepth"
-                        style="@style/Button.Mode"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:text="@string/mode_depth" />
-
-                    <Button
-                        android:id="@+id/modeRoom"
-                        style="@style/Button.Mode"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/mode_room" />
-                </LinearLayout>
-            </LinearLayout>
+                android:drawableEnd="@drawable/ic_expand"
+                android:gravity="center_vertical|start" />
 
             <LinearLayout
                 android:id="@+id/kinds"

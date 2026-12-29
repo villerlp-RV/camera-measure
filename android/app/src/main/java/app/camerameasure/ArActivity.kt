@@ -22,6 +22,7 @@ import android.view.HapticFeedbackConstants
 import android.view.PixelCopy
 import android.view.View
 import android.view.WindowManager
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -69,13 +70,13 @@ fun ComponentActivity.fillScreen(padded: View) {
 fun Context.versionName(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 
 /** What can be measured. The measuring screens switch between these. */
-enum class Mode(val screen: Class<out ArActivity>, val button: (ActivityArBinding) -> View) {
-    LENGTH(TapeActivity::class.java, { it.modeLength }),
-    HEIGHT(HeightActivity::class.java, { it.modeHeight }),
-    OBJECT(BoxActivity::class.java, { it.modeObject }),
-    PIT(PitActivity::class.java, { it.modePit }),
-    DEPTH(DepthActivity::class.java, { it.modeDepth }),
-    ROOM(RoomActivity::class.java, { it.modeRoom }),
+enum class Mode(val screen: Class<out ArActivity>, val title: Int) {
+    LENGTH(TapeActivity::class.java, R.string.mode_length),
+    HEIGHT(HeightActivity::class.java, R.string.mode_height),
+    OBJECT(BoxActivity::class.java, R.string.mode_object),
+    PIT(PitActivity::class.java, R.string.mode_pit),
+    DEPTH(DepthActivity::class.java, R.string.mode_depth),
+    ROOM(RoomActivity::class.java, R.string.mode_room),
 }
 
 /** Camera permission, the ARCore session and the labels that follow lines. */
@@ -118,16 +119,9 @@ abstract class ArActivity : ComponentActivity() {
         }
         binding.back.setOnClickListener { finish() }
         binding.capture.setOnClickListener { capture() }
-        for (mode in Mode.entries) {
-            val button = mode.button(binding)
-            button.isSelected = mode.screen == javaClass
-            button.setOnClickListener {
-                if (mode.screen != javaClass) {
-                    startActivity(Intent(this, mode.screen))
-                    finish()
-                }
-            }
-        }
+        binding.modes.setText(mode.title)
+        binding.modes.contentDescription = getString(R.string.mode_choose, getString(mode.title))
+        binding.modes.setOnClickListener { chooseMode() }
         binding.hint.setOnLongClickListener {
             diagnosing = !diagnosing
             showDiagnostics()
@@ -139,6 +133,25 @@ abstract class ArActivity : ComponentActivity() {
             showState()
             layoutLabels()
         }
+    }
+
+    private val mode get() = Mode.entries.first { it.screen == javaClass }
+
+    private fun chooseMode() {
+        val list = PopupMenu(this, binding.modes)
+        for (choice in Mode.entries) list.menu.add(CHOICES, choice.ordinal, choice.ordinal, choice.title)
+        list.menu.setGroupCheckable(CHOICES, true, true)
+        list.menu.findItem(mode.ordinal).isChecked = true
+        list.setOnMenuItemClickListener { item ->
+            val choice = Mode.entries[item.itemId]
+            // Something may have been placed while the list was open.
+            if (choice != mode && binding.modes.isVisible) {
+                startActivity(Intent(this, choice.screen))
+                finish()
+            }
+            true
+        }
+        list.show()
     }
 
     protected abstract fun onAimTapped()
@@ -188,10 +201,10 @@ abstract class ArActivity : ComponentActivity() {
     protected open val captureNote: Int? = null
 
     internal fun caption(time: Long): Snapshot.Caption {
-        val mode = Mode.entries.first { it.screen == javaClass }.button(binding) as TextView
+        val name = getString(mode.title)
         // A finished object or pit lists its sizes instead of one reading.
         val metres = reading.takeIf { binding.readingRow.isVisible }
-        val title = if (metres == null) mode.text.toString() else "${mode.text}  ${unit.format(metres)}"
+        val title = if (metres == null) name else "$name  ${unit.format(metres)}"
         val details = listOfNotNull(
             binding.details.text.toString().takeIf { binding.details.isVisible },
             captureNote?.let(::getString),
@@ -395,6 +408,8 @@ abstract class ArActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val CHOICES = 1
+
         /** Kept while the app is open, so it stays on when changing modes. */
         var diagnosing = false
     }

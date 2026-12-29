@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.9, read this first
+## Status: version 1.10, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.8 is on the `main` branch. Version 1.9 is on `claude/android-app`, waiting for the user's approval. It adds the Calibrate button, and wall height straight up from a room corner.
+- Version 1.8 is on the `main` branch. Versions 1.9 and 1.10 are on `claude/android-app`, waiting for the user's approval. 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
 - Already in place: autofocus, anchors, taps handled on the GL thread, no readings or taps while tracking is lost, a unit choice that is remembered, undo, a mode switcher, a lock pulse, slow-down and low-light hints, saved rooms, and an AR details panel.
@@ -33,7 +33,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 - `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `HeightActivity`, `BoxActivity`, `PitActivity`, `DepthActivity` and `RoomActivity` build on it.
 - `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `HeightRenderer`, `BoxRenderer`, `PitRenderer`, `DepthRenderer` and `RoomRenderer` build on it.
 - `RoomCapture` (in `Room.kt`), `HeightCapture`, `BoxCapture`, `DepthCapture` and `PitCapture` (in `Pit.kt`) hold the logic for each mode with no Android or AR code, so they can be tested.
-- The mode switcher shows only before anything is placed, so a stray tap cannot lose a measurement.
+- The mode switcher is a drop-down list. It shows only before anything is placed, so a stray tap cannot lose a measurement.
 - Holding a finger on the hint at the top shows AR details: app version, tracking state, number of surfaces, what the ring is aimed at and how far away, autofocus and depth.
 - `ArActivity.capture` copies the camera surface with `PixelCopy`, because drawing the views leaves it blank. `Snapshot` adds the labels and the strip, and saves the result.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.

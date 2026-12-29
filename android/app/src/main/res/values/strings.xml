@@ -161,4 +161,5 @@
     <string name="calibrate_too_far">That is too far from the reading, so a point probably landed in the wrong place. Measure it again. Nothing was changed.</string>
     <string name="calibrate_done">Calibrated. All readings now use this.</string>
     <string name="calibrate_reset">Reset (%1$s)</string>
+    <string name="mode_choose">Measuring mode: %1$s</string>
 </resources>
