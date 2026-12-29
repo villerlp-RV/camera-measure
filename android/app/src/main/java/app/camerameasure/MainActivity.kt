@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         fillScreen(binding.root)
+        binding.version.text = getString(R.string.version, versionName())
         binding.tape.setOnClickListener { startActivity(Intent(this, TapeActivity::class.java)) }
         binding.height.setOnClickListener { startActivity(Intent(this, HeightActivity::class.java)) }
         binding.object3d.setOnClickListener { startActivity(Intent(this, BoxActivity::class.java)) }

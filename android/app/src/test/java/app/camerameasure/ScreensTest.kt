@@ -68,6 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
+        assertEquals("Version 1.7", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()

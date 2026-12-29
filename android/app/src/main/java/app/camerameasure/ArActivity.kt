@@ -54,6 +54,9 @@ fun ComponentActivity.fillScreen(padded: View) {
     }
 }
 
+/** Shown on screen, so a screenshot tells which build it came from. */
+fun Context.versionName(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
 /** What can be measured. The measuring screens switch between these. */
 enum class Mode(val screen: Class<out ArActivity>, val button: (ActivityArBinding) -> View) {
     LENGTH(TapeActivity::class.java, { it.modeLength }),
@@ -137,6 +140,7 @@ abstract class ArActivity : ComponentActivity() {
     internal fun showDiagnostics(report: Diagnostics) {
         binding.diagnostics.text = getString(
             R.string.diagnostics,
+            versionName(),
             report.tracking,
             report.surfaces,
             report.hit,

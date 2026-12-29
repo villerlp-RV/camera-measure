@@ -3,7 +3,6 @@ package app.camerameasure
 import com.google.ar.core.Anchor
 import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
-import com.google.ar.core.HitResult
 import com.google.ar.core.Plane
 import com.google.ar.core.Pose
 import com.google.ar.core.TrackingState
@@ -40,7 +39,7 @@ class PitRenderer(
 
     private val capture = PitCapture()
     private var ground: Anchor? = null
-    private var groundHit: HitResult? = null
+    private var groundHit: Found? = null
     private var aim: Vec3? = null
     private var tooShallow = false
     private var lastState: PitState? = null
@@ -49,7 +48,7 @@ class PitRenderer(
         if (ground == null) {
             val found = groundHit ?: return@onNextFrame
             // Level with the world, whichever way the surface was detected.
-            val at = found.hitPose
+            val at = found.pose
             ground = session?.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz())) ?: return@onNextFrame
             capture.start()
             confirmLock()
@@ -117,7 +116,7 @@ class PitRenderer(
     private fun updateAim(frame: Frame, view: View) {
         val base = ground?.pose
         tooShallow = false
-        groundHit = if (base == null) findSurface(frame) else null
+        groundHit = if (base == null) findSurface(frame, view) else null
         aim = if (base == null) {
             null
         } else {

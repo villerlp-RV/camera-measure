@@ -3,6 +3,7 @@ package app.camerameasure
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import com.google.ar.core.Anchor
 import com.google.ar.core.Camera
 import com.google.ar.core.Config
 import com.google.ar.core.Coordinates2d
@@ -62,6 +63,10 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /** False when this phone's lens only gives rough focus positions, not distances. */
     @Volatile var focusIsDistance = false
     private var closeSince = 0L
+
+    /** How far the surface under the centre is, and the nearer one when the centre is at its edge. */
+    private var nearestMetres: Float? = null
+    private var edgeMetres: Float? = null
 
     /** Called a few times a second on the GL thread while set. */
     @Volatile var onDiagnostics: ((Diagnostics) -> Unit)? = null
@@ -141,9 +146,12 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         )
         background.draw()
 
-        diagnose(session, frame)
         val camera = frame.camera
-        if (camera.trackingState != TrackingState.TRACKING) {
+        val tracking = camera.trackingState == TrackingState.TRACKING
+        nearestMetres = if (tracking) surfaces(frame).firstOrNull()?.distance else null
+        edgeMetres = if (tracking) EdgeCheck.nearer(nearestMetres, distancesAround(frame)) else null
+        diagnose(session, frame)
+        if (!tracking) {
             lose(camera.problem())
             return
         }
@@ -184,13 +192,33 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 
     /**
      * The nearest real surface under the centre. A flat surface wins over raw
-     * depth at about the same distance because it is steadier.
+     * depth at about the same distance because it is steadier. Just off the edge
+     * of something, it is the edge and not what lies behind.
      */
-    protected fun findSurface(frame: Frame): HitResult? {
+    protected fun findSurface(frame: Frame, view: View): Found? {
         val hits = surfaces(frame)
-        val nearest = hits.firstOrNull() ?: return null
-        return hits.firstOrNull { it.trackable is Plane && it.distance - nearest.distance < PLANE_MARGIN_METRES }
+        val nearest = hits.firstOrNull()
+        edgeMetres?.let { metres ->
+            val at = view.center.at(metres)
+            return Found(Pose.makeTranslation(at.x, at.y, at.z), null)
+        }
+        if (nearest == null) return null
+        val best = hits.firstOrNull { it.trackable is Plane && it.distance - nearest.distance < PLANE_MARGIN_METRES }
             ?: nearest
+        return Found(best.hitPose, best)
+    }
+
+    /** A spot to measure from. [hit] is null at an edge. */
+    protected class Found(val pose: Pose, val hit: HitResult?)
+
+    protected fun Found.createAnchor(): Anchor? = hit?.createAnchor() ?: session?.createAnchor(pose)
+
+    /** Distances on opposite sides of the centre, about where the aim ring is drawn. */
+    private fun distancesAround(frame: Frame): List<Pair<Float?, Float?>> {
+        val far = width * RING
+        val near = far * 0.7f
+        fun at(x: Float, y: Float) = surfaces(frame, width / 2f + x, height / 2f + y).firstOrNull()?.distance
+        return listOf(far to 0f, 0f to far, near to near, near to -near).map { (x, y) -> at(x, y) to at(-x, -y) }
     }
 
     private fun HitResult.isOnSurface(): Boolean = when (val target = trackable) {
@@ -203,7 +231,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /** Waits a moment before saying so, as the lens passes through near focus while it hunts. */
     private fun isTooClose(frame: Frame): Boolean {
         val now = System.nanoTime()
-        if (!CloseCheck.isTooClose(focusMetres(frame), surfaces(frame).firstOrNull()?.distance)) {
+        if (!CloseCheck.isTooClose(focusMetres(frame), edgeMetres ?: nearestMetres)) {
             closeSince = 0L
             return false
         }
@@ -248,13 +276,14 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
                 tracking = if (tracking) "TRACKING" else "${camera.trackingState} ${camera.trackingFailureReason}",
                 surfaces = session.getAllTrackables(Plane::class.java)
                     .count { it.trackingState == TrackingState.TRACKING && it.subsumedBy == null },
-                hit = when (hit?.trackable) {
-                    null -> "none"
-                    is Plane -> "plane"
-                    is DepthPoint -> "depth"
+                hit = when {
+                    edgeMetres != null -> "edge"
+                    hit == null -> "none"
+                    hit.trackable is Plane -> "plane"
+                    hit.trackable is DepthPoint -> "depth"
                     else -> "point"
                 },
-                metres = hit?.distance,
+                metres = edgeMetres ?: nearestMetres,
                 focusMetres = focusMetres(frame),
                 autofocus = config.focusMode == Config.FocusMode.AUTO,
                 depth = config.depthMode != Config.DepthMode.DISABLED,
@@ -313,6 +342,8 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     }
 
     protected companion object {
+        /** As a share of the screen's width. */
+        private const val RING = 0.04f
         private const val LOCK_NANOS = 350_000_000f
         private const val CLOSE_NANOS = 400_000_000L
         private const val DIAGNOSE_NANOS = 250_000_000L

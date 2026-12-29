@@ -101,12 +101,14 @@ class DepthRenderer(
 
     private fun updateAim(frame: Frame, view: View) {
         val base = anchor?.pose
-        surface = if (base == null) findFlat(frame, view.center.origin) else null
+        surface = if (base == null) findFlat(frame, view) else null
         aim = if (base != null && capture.step == DepthCapture.Step.SPOT) findSpot(frame, base) else null
     }
 
-    private fun findFlat(frame: Frame, eye: Vec3): Pose? {
-        val hit = findSurface(frame) ?: return null
+    private fun findFlat(frame: Frame, view: View): Pose? {
+        val eye = view.center.origin
+        // An edge does not say which way its surface faces.
+        val hit = findSurface(frame, view)?.hit ?: return null
         val at = hit.hitPose.position()
         val normal = if (hit.trackable is Plane) {
             val up = hit.hitPose.yAxis.let { Vec3(it[0], it[1], it[2]) }

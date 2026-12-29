@@ -2,7 +2,6 @@ package app.camerameasure
 
 import com.google.ar.core.Anchor
 import com.google.ar.core.Frame
-import com.google.ar.core.HitResult
 import com.google.ar.core.Pose
 import com.google.ar.core.TrackingState
 
@@ -30,13 +29,13 @@ class HeightRenderer(
 
     private val capture = HeightCapture()
     private var base: Anchor? = null
-    private var hit: HitResult? = null
+    private var hit: Found? = null
     private var aim: HeightCapture.Aim? = null
     private var lastState: HeightState? = null
 
     fun place() = onNextFrame {
         if (base == null) {
-            val at = hit?.hitPose ?: return@onNextFrame
+            val at = hit?.pose ?: return@onNextFrame
             // Upright, whichever way the surface faces.
             base = session?.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz())) ?: return@onNextFrame
             capture.start()
@@ -96,7 +95,7 @@ class HeightRenderer(
 
     private fun updateAim(frame: Frame, view: View) {
         val pose = base?.pose
-        hit = if (pose == null) findSurface(frame) else null
+        hit = if (pose == null) findSurface(frame, view) else null
         aim = if (pose == null) null else capture.aim(view.center.from(pose))
     }
 

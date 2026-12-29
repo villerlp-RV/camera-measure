@@ -2,7 +2,6 @@ package app.camerameasure
 
 import com.google.ar.core.Anchor
 import com.google.ar.core.Frame
-import com.google.ar.core.HitResult
 import com.google.ar.core.TrackingState
 
 data class TapeState(
@@ -34,13 +33,13 @@ class TapeRenderer(
 ) : ArRenderer(density, onLabels) {
 
     private val anchors = mutableListOf<Anchor>()
-    private var hit: HitResult? = null
+    private var hit: Found? = null
     private var lastState: TapeState? = null
 
-    fun placePoint() = onNextFrame { 
+    fun placePoint() = onNextFrame {
         if (anchors.size < 2) {
-            hit?.let {
-                anchors += it.createAnchor()
+            hit?.createAnchor()?.let {
+                anchors += it
                 confirmLock()
             }
         }
@@ -56,10 +55,10 @@ class TapeRenderer(
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
         // ARCore drops an anchor for good only when it can no longer place it.
         if (anchors.any { it.trackingState == TrackingState.STOPPED }) clearAnchors()
-        hit = findSurface(frame)
+        hit = findSurface(frame, view)
         runActions()
 
-        val aim = hit?.hitPose?.position().takeIf { anchors.size < 2 }
+        val aim = hit?.pose?.position().takeIf { anchors.size < 2 }
         val start = anchors.getOrNull(0)?.pose?.position()
         val end = anchors.getOrNull(1)?.pose?.position() ?: aim.takeIf { anchors.size == 1 }
         val metres = if (start != null && end != null) start.distanceTo(end) else null
