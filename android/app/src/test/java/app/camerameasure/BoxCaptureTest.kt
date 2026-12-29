@@ -79,6 +79,19 @@ class BoxCaptureTest {
         assertEquals(Step.WIDTH, capture.step)
     }
 
+    @Test fun aimingUpTheObjectIsNotItsWidth() {
+        capture.start()
+        val front = Vec3(0f, 0.5f, 0.8f)
+        // Up a 20 cm candle standing on the first corner: the view lands on the table behind it.
+        assertNull(aimFrom(front, Vec3(0.01f, 0.15f, 0f)))
+        assertTrue(capture.isInLine)
+        assertEquals(Placed.NOT_AIMED, capture.place(aimFrom(front, Vec3(0.01f, 0.15f, 0f))))
+        assertEquals(Step.WIDTH, capture.step)
+        // To the side is fine, even when the front is turned well away.
+        assertEquals(0.34f, aimFrom(front, Vec3(0.17f, 0f, -0.295f))!!.distanceTo(ORIGIN), 0.01f)
+        assertEquals(false, capture.isInLine)
+    }
+
     @Test fun undoStepsBack() {
         measure()
         val steps = List(5) { capture.undo(); capture.step }

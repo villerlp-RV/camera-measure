@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.11, read this first
+## Status: version 1.12, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.10 is on the `main` branch. Version 1.11 is on `claude/android-app`, waiting for the user's approval. It refuses to measure when AR's position cannot be trusted. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.10 is on the `main` branch. Versions 1.11 and 1.12 are on `claude/android-app`, waiting for the user's approval. 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -111,6 +111,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 - The lens check works only on phones whose camera reports real focus distances.
 - Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
 - Height mode needs the top to be straight above the base. If it is set back or leans, the reading is wrong.
+- Object mode is for things with corners. A round object, such as a candle or pipe, has none. Use Height for its height, and Length across it.
 - Object mode measures width at the bottom, so it reads low on an object that is wider at the top.
 - Pit length and width are taken at the level of the first corner, so sloping ground throws them off.
 

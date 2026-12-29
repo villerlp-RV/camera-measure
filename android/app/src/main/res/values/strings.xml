@@ -94,6 +94,7 @@
     <string name="box_find_surface">Point at the surface the object stands on and move the phone slowly from side to side.</string>
     <string name="box_first">Stand in front of the object. Aim at a front corner where it meets the surface, then tap.</string>
     <string name="box_width">Aim at the other front corner at the bottom, then tap.</string>
+    <string name="box_in_line">That is behind the first corner. Aim at the other bottom corner, to the side. For height alone, use Height mode.</string>
     <string name="box_height">Aim at the top front edge, then tap.</string>
     <string name="box_depth">Aim at the top back edge, then tap.</string>
     <string name="box_depth_higher">Hold the phone higher so you can see the top, then aim at its back edge.</string>

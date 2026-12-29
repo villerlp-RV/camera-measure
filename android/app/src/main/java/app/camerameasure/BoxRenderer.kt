@@ -13,12 +13,14 @@ data class BoxState(
     val metres: Float? = null,
     val size: BoxSize? = null,
     val problem: Problem = Problem.STARTING,
+    /** The second corner is aimed behind the first, not beside it. */
+    val inLine: Boolean = false,
 ) {
     val hint: Int
         get() = when {
             problem != Problem.NONE -> problem.hint
             step == BoxCapture.Step.FIRST -> if (aiming) R.string.box_first else R.string.box_find_surface
-            step == BoxCapture.Step.WIDTH -> R.string.box_width
+            step == BoxCapture.Step.WIDTH -> if (inLine) R.string.box_in_line else R.string.box_width
             step == BoxCapture.Step.HEIGHT -> R.string.box_height
             step == BoxCapture.Step.DEPTH -> if (aiming) R.string.box_depth else R.string.box_depth_higher
             else -> R.string.box_done
@@ -95,7 +97,7 @@ class BoxRenderer(
         if (capture.step != BoxCapture.Step.DONE) drawAim(aiming)
 
         val live = edges.firstOrNull { it.live }
-        publish(BoxState(capture.step, aiming, live?.let { it.from.distanceTo(it.to) }, capture.size, Problem.NONE))
+        publish(BoxState(capture.step, aiming, live?.let { it.from.distanceTo(it.to) }, capture.size, Problem.NONE, capture.isInLine))
         return labels
     }
 

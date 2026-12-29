@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 29, 2026, version 1.11.
+Last updated: December 29, 2026, version 1.12.
 
 ## Open now
 
@@ -18,7 +18,7 @@ Last updated: December 29, 2026, version 1.11.
 | Length accuracy is not proven | About 12 in, 3 ft and 6 to 7 ft, three times each, against a tape (T1) |
 | Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
-| Fixes F4, F5, F6, F8, F9 and F10 have not been seen working on a phone | Repeat each case on the current version |
+| Fixes F4, F5, F6, F8, F9, F10 and F11 have not been seen working on a phone | Repeat each case on the current version |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate, the mode drop-down and saved pictures have not been confirmed on a phone | Try each one |
 
@@ -33,7 +33,7 @@ Last updated: December 29, 2026, version 1.11.
 | 1.0 | Saved rooms, and sharing a plan as a PDF or picture | No |
 | 1.0 | Continuous autofocus | Yes, sharp image |
 | 1.0 | Units: cm, mm, m, in, ft | Inches |
-| 1.1 | Object mode: width, depth, height and volume | No |
+| 1.1 | Object mode: width, depth, height and volume | Width and height steps, not finished |
 | 1.2 | Pit mode: depth below ground | Opened, no depth reading yet |
 | 1.3 | Pit length, width and volume, and Depth only | Length and width shown |
 | 1.4 | Switching modes while measuring, undo, start over, a pulse when a point locks, AR details | Undo |
@@ -49,6 +49,7 @@ Last updated: December 29, 2026, version 1.11.
 | 1.9 | Calibrate, from something of known length | Button only |
 | 1.10 | Mode drop-down in place of six buttons | No |
 | 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | No |
+| 1.12 | Object mode refuses a second corner that is behind the first | No |
 
 ## Failures
 
@@ -64,6 +65,7 @@ Last updated: December 29, 2026, version 1.11.
 | F8 | 1.8 | Room mode showed 420.2 in and would not go up a wall | It measured through the wall to the floor far behind it | 1.9 stops at the wall | Fixed, not confirmed |
 | F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
+| F11 | 1.10 or 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
 
 ## Readings
 
@@ -118,6 +120,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 
 ## Ideas, not started
 
+- Round objects, such as candles, pipes and buckets: across and height.
 - A small-items mode: lay the item beside a coin or bank card and scale from a photo.
 - Saving objects and pits, not only rooms.
 - Pits with sloped sides or odd shapes.

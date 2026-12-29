@@ -1,6 +1,7 @@
 package app.camerameasure
 
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /** The size of an object, in metres. */
 data class BoxSize(val width: Float, val depth: Float, val height: Float) {
@@ -27,6 +28,10 @@ class BoxCapture {
     /** Signed, so the object can lie on either side of its front edge. */
     private var depth = 0f
 
+    /** The second corner is being aimed behind or in front of the first, not beside it. */
+    var isInLine = false
+        private set
+
     val width: Float get() = front.length
     val size: BoxSize? get() = if (step == Step.DONE) BoxSize(width, abs(depth), height) else null
 
@@ -36,7 +41,10 @@ class BoxCapture {
 
     /** What the current step would measure if the user tapped now. */
     fun aim(ray: Ray): Vec3? = when (step) {
-        Step.WIDTH -> ray.onLevel(0f, MAX_REACH)
+        Step.WIDTH -> ray.onLevel(0f, MAX_REACH).let { corner ->
+            isInLine = corner != null && isInLine(ray.origin, corner)
+            corner.takeIf { !isInLine }
+        }
         Step.HEIGHT -> onFront(ray)
         Step.DEPTH -> ray.onLevel(height, MAX_REACH)?.let { front.moved(topCentre, front.offsetOf(it)) }
         Step.FIRST, Step.DONE -> null
@@ -112,6 +120,18 @@ class BoxCapture {
         }
     }
 
+    /**
+     * True when the front would be seen edge on. That happens when the user aims
+     * up the object, which lands on the surface behind it. The height could not
+     * be read off such a front.
+     */
+    private fun isInLine(eye: Vec3, corner: Vec3): Boolean {
+        val length = hypot(corner.x, corner.z)
+        val away = hypot(eye.x, eye.z)
+        if (length < MIN_FRONT || away < MIN_FRONT) return false
+        return abs(corner.x * eye.x + corner.z * eye.z) / (length * away) > IN_LINE
+    }
+
     private val topCentre get() = Vec3(front.end.x / 2, height, front.end.z / 2)
 
     private fun onFront(ray: Ray): Vec3? {
@@ -128,5 +148,9 @@ class BoxCapture {
     companion object {
         const val MIN_SIZE = 0.01f
         const val MAX_REACH = 10f
+        private const val MIN_FRONT = 0.03f
+
+        /** The cosine of 20 degrees. */
+        private const val IN_LINE = 0.94f
     }
 }
