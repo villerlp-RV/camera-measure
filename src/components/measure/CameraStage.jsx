@@ -4,6 +4,7 @@ import { getFrameLayout } from "@/lib/measure";
 import { cn } from "@/lib/utils";
 
 const ACCENTS = { calibrate: "#fbbf24", measure: "#4ade80" };
+const DRAG_THRESHOLD_PX = 12;
 
 function roundedRect(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -61,13 +62,16 @@ export default function CameraStage({
   isLive,
   isStarting,
   points,
+  placedCount,
   mode,
   lineLabel,
-  onTap,
+  onPlacePoint,
+  onPreviewChange,
   onSizeChange,
 }) {
   const hostRef = useRef(null);
   const canvasRef = useRef(null);
+  const dragRef = useRef(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -178,23 +182,76 @@ export default function CameraStage({
     }
   }, [points, mode, lineLabel, size, frameSize]);
 
+  // Pointer position as a camera-frame point, kept inside the visible stage.
+  const toFramePoint = (event) => {
+    const rect = hostRef.current?.getBoundingClientRect();
+    const layout = rect && getFrameLayout(rect, frameSize);
+    if (!layout) return null;
+    const x = Math.min(Math.max(event.clientX - rect.left, 0), rect.width);
+    const y = Math.min(Math.max(event.clientY - rect.top, 0), rect.height);
+    return { x: (x - layout.left) / layout.width, y: (y - layout.top) / layout.height };
+  };
+
   const handlePointerDown = (event) => {
+    if (!isLive || dragRef.current || event.button !== 0) return;
+    const point = toFramePoint(event);
+    if (!point) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const startsLine = placedCount === 0;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      // The press that places point 1 only becomes a line once the finger moves.
+      drawing: !startsLine,
+    };
+    if (startsLine) onPlacePoint?.(point);
+    else onPreviewChange?.(point);
+  };
+
+  const handlePointerMove = (event) => {
     if (!isLive) return;
-    const host = hostRef.current;
-    if (!host) return;
-    const rect = host.getBoundingClientRect();
-    const layout = getFrameLayout(rect, frameSize);
-    if (!layout) return;
-    const x = (event.clientX - rect.left - layout.left) / layout.width;
-    const y = (event.clientY - rect.top - layout.top) / layout.height;
-    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    onTap?.({ x, y });
+    const drag = dragRef.current;
+    if (drag) {
+      if (drag.pointerId !== event.pointerId) return;
+      if (!drag.drawing) {
+        const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+        if (moved < DRAG_THRESHOLD_PX) return;
+        drag.drawing = true;
+      }
+    } else if (event.pointerType !== "mouse" || placedCount !== 1) {
+      return; // Only a mouse can hover, and only while point 2 is still to be placed.
+    }
+    onPreviewChange?.(toFramePoint(event));
+  };
+
+  const handlePointerUp = (event) => {
+    const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    const point = isLive && drag.drawing ? toFramePoint(event) : null;
+    if (point) onPlacePoint?.(point);
+    else onPreviewChange?.(null);
+  };
+
+  const handlePointerCancel = (event) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    onPreviewChange?.(null);
+  };
+
+  const handlePointerLeave = () => {
+    if (!dragRef.current) onPreviewChange?.(null);
   };
 
   return (
     <div
       ref={hostRef}
       onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onPointerLeave={handlePointerLeave}
       style={{ touchAction: "none" }}
       className={cn(
         "absolute inset-0 select-none overflow-hidden bg-[#0b0b14]",

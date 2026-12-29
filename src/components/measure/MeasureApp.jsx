@@ -28,15 +28,15 @@ function getStatus({ cameraStatus, cameraError, mode, points, calibration }) {
   if (cameraStatus !== "live") return "Tap Start camera to open your rear camera.";
 
   if (mode === "calibrate") {
-    if (points.length === 0) return "Tap point 1 on one edge of a known object, like a credit card.";
-    if (points.length === 1) return "Point 1 is locked. Tap the other edge to place point 2.";
-    return "Tap anywhere to move point 2 — point 1 stays fixed.";
+    if (points.length === 0) return "Press one edge of a known object, like a credit card, and drag to the other edge.";
+    if (points.length === 1) return "Point 1 is locked. Drag or tap to place point 2 on the other edge.";
+    return "Drag or tap to move point 2 — point 1 stays fixed.";
   }
 
   if (!calibration) return "No scale saved yet. Switch to Calibrate to set one.";
-  if (points.length === 0) return "Tap the first end of the object you want to measure.";
-  if (points.length === 1) return "Now tap the second end.";
-  return "Tap again to move point 2. Both points stay until you clear them.";
+  if (points.length === 0) return "Press one end of the object and drag to the other. You can also tap each end.";
+  if (points.length === 1) return "Now drag or tap to the second end.";
+  return "Drag or tap to move point 2. Both points stay until you clear them.";
 }
 
 export default function MeasureApp() {
@@ -45,6 +45,7 @@ export default function MeasureApp() {
   const [mode, setMode] = useState("calibrate");
   const [unit, setUnit] = useState("mm");
   const [points, setPoints] = useState([]);
+  const [previewPoint, setPreviewPoint] = useState(null);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [calibration, setCalibration] = useState(null);
   const [calibrateOpen, setCalibrateOpen] = useState(false);
@@ -58,13 +59,21 @@ export default function MeasureApp() {
     }
   }, []);
 
+  const clearPoints = () => {
+    setPoints([]);
+    setPreviewPoint(null);
+  };
+
   // Rotating swaps the frame's sides, so points placed on the old frame no longer line up.
   useEffect(() => {
-    setPoints([]);
+    clearPoints();
     setCalibrateOpen(false);
   }, [frameSize.width, frameSize.height]);
 
-  const distanceUnits = points.length === 2 ? frameDistance(points[0], points[1], frameSize) : 0;
+  // While point 2 is being aimed, the line and the reading follow the pointer.
+  const linePoints = previewPoint && points.length > 0 ? [points[0], previewPoint] : points;
+  const distanceUnits =
+    linePoints.length === 2 ? frameDistance(linePoints[0], linePoints[1], frameSize) : 0;
   const layout = getFrameLayout(stageSize, frameSize);
   const pixelLength = layout ? Math.round(distanceUnits * Math.max(layout.width, layout.height)) : 0;
   const measuredMm =
@@ -79,7 +88,7 @@ export default function MeasureApp() {
   });
 
   let lineLabel = null;
-  if (points.length === 2) {
+  if (linePoints.length === 2) {
     if (mode === "calibrate") {
       lineLabel = pixelLength > 0 ? `${pixelLength} px` : null;
     } else if (measuredMm != null) {
@@ -87,7 +96,8 @@ export default function MeasureApp() {
     }
   }
 
-  const handleTap = (point) => {
+  const handlePlacePoint = (point) => {
+    setPreviewPoint(null);
     if (points.length === 0) {
       setPoints([point]);
       return;
@@ -99,14 +109,14 @@ export default function MeasureApp() {
 
   const handleModeChange = (nextMode) => {
     setMode(nextMode);
-    setPoints([]);
+    clearPoints();
     setCalibrateOpen(false);
   };
 
   const handleToggleCamera = () => {
     if (camera.isLive) {
       camera.stop();
-      setPoints([]);
+      clearPoints();
     } else {
       camera.start();
     }
@@ -128,7 +138,7 @@ export default function MeasureApp() {
     saveCalibration(next);
     setUnit(referenceUnit);
     setCalibrateOpen(false);
-    setPoints([]);
+    clearPoints();
     setMode("measure");
     toast.success(`Calibrated with a ${formatReference(referenceMm, referenceUnit)} reference`);
   };
@@ -151,10 +161,12 @@ export default function MeasureApp() {
             frameSize={frameSize}
             isLive={camera.isLive}
             isStarting={camera.isStarting}
-            points={points}
+            points={linePoints}
+            placedCount={points.length}
             mode={mode}
             lineLabel={lineLabel}
-            onTap={handleTap}
+            onPlacePoint={handlePlacePoint}
+            onPreviewChange={setPreviewPoint}
             onSizeChange={setStageSize}
           />
           <TopBar
@@ -193,7 +205,7 @@ export default function MeasureApp() {
             onToggleCamera={handleToggleCamera}
             unit={unit}
             onCycleUnit={handleCycleUnit}
-            onClear={() => setPoints([])}
+            onClear={clearPoints}
             canClear={points.length > 0}
           />
         </div>
