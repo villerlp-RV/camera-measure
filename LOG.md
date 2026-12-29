@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 29, 2026, version 1.10.
+Last updated: December 29, 2026, version 1.11.
 
 ## Open now
 
@@ -17,7 +17,8 @@ Last updated: December 29, 2026, version 1.10.
 |---|---|
 | Length accuracy is not proven | About 12 in, 3 ft and 6 to 7 ft, three times each, against a tape (T1) |
 | Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
-| Fixes F4, F5, F6, F8 and F9 have not been seen working on a phone | Repeat each case on the current version |
+| Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
+| Fixes F4, F5, F6, F8, F9 and F10 have not been seen working on a phone | Repeat each case on the current version |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate, the mode drop-down and saved pictures have not been confirmed on a phone | Try each one |
 
@@ -47,6 +48,7 @@ Last updated: December 29, 2026, version 1.10.
 | 1.9 | Room aim stops at a wall | No |
 | 1.9 | Calibrate, from something of known length | Button only |
 | 1.10 | Mode drop-down in place of six buttons | No |
+| 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | No |
 
 ## Failures
 
@@ -61,6 +63,7 @@ Last updated: December 29, 2026, version 1.10.
 | F7 | 1.5 or later | Height mode read 10.9 in for about 8.6 in on a laptop screen | Probably the dark, glossy screen, and partly the lean of the lid | No code change. Put tape or a sticky note on the spot. With notes the error fell to about 0.5 in | Known limit |
 | F8 | 1.8 | Room mode showed 420.2 in and would not go up a wall | It measured through the wall to the floor far behind it | 1.9 stops at the wall | Fixed, not confirmed |
 | F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
+| F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
 
 ## Readings
 
@@ -74,6 +77,7 @@ R1 to R5 were taken before calibration existed. For R6 it is not known, but noth
 | R4 | 1.5 or later | Laptop screen, Height, bare screen | 10.9 in | about 8.6 in, from a ruler photo | about +2.3 in, see F7 |
 | R5 | 1.5 or later | Laptop screen, Height, sticky notes | 9.6 in | about 9.1 in, from a ruler photo | about +0.5 in, see F7 |
 | R6 | 1.9 or 1.10 | Built-in cabinet, side to side, Length, first try | 73.1 in | 70 in, measured by the user | +3.1 in (4.4%). In the screenshot the points sit about 1.6 in past the cabinet's sides in total. That leaves about 1.5 in (2%) |
+| R7 | 1.9 or 1.10 | Wall by a door, Height | 390.9 in | about 60 to 70 in, estimated | about 6 times too big, see F10 |
 
 Every error so far is on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
 
@@ -91,6 +95,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 | T8 | Hold the phone about 4 in from something. It should say it is too close | |
 | T9 | Save a picture. It should reach the gallery and show the camera view | |
 | T10 | Open the mode drop-down and switch modes | |
+| T11 | Height: the wall from F10, after stepping side to side, with a tape. Show the AR details and note the tilt | |
 
 ## Decisions
 
@@ -105,6 +110,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 
 ## Tips that work
 
+- Before the first point, step from side to side. Turning the phone on the spot does not let it judge distance.
 - Put tape or a sticky note on dark, shiny or plain things and aim at that.
 - Stay at least 12 in away and move the phone slowly.
 - Use Length, not Height, on something that leans.

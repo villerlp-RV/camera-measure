@@ -33,6 +33,8 @@ enum class Problem(val hint: Int) {
     TOO_FAST(R.string.hint_too_fast),
     TOO_PLAIN(R.string.hint_too_plain),
     TOO_CLOSE(R.string.hint_too_close),
+    TILTED(R.string.hint_tilted),
+    NEEDS_STEP(R.string.hint_needs_step),
     CAMERA_BUSY(R.string.hint_camera_busy),
 }
 
@@ -46,6 +48,9 @@ data class Diagnostics(
     val hit: String,
     val metres: Float?,
     val focusMetres: Float?,
+    /** Degrees between AR's up and the phone's own. */
+    val tilt: Float?,
+    val moved: Float,
     val autofocus: Boolean,
     val depth: Boolean,
 )
@@ -63,6 +68,10 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /** False when this phone's lens only gives rough focus positions, not distances. */
     @Volatile var focusIsDistance = false
     private var closeSince = 0L
+
+    /** What the phone's gravity sensor last gave, or null when it has none. */
+    @Volatile var gravity: FloatArray? = null
+    private val trust = TrustCheck()
 
     /** How far the surface under the centre is, and the nearer one when the centre is at its edge. */
     private var nearestMetres: Float? = null
@@ -123,6 +132,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
             session.setCameraTextureName(background.textureId)
             textureSession = session
             geometryChanged = true
+            trust.reset()
         }
         if (geometryChanged || lastRotation != displayRotation) {
             session.setDisplayGeometry(displayRotation, width, height)
@@ -150,6 +160,10 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         val tracking = camera.trackingState == TrackingState.TRACKING
         nearestMetres = if (tracking) surfaces(frame).firstOrNull()?.distance else null
         edgeMetres = if (tracking) EdgeCheck.nearer(nearestMetres, distancesAround(frame)) else null
+        if (tracking) {
+            val up = gravity?.let { frame.androidSensorPose.rotateVector(it) }?.let { Vec3(it[0], it[1], it[2]) }
+            trust.update(camera.pose.position(), up, edgeMetres ?: nearestMetres, frame.timestamp)
+        }
         diagnose(session, frame)
         if (!tracking) {
             lose(camera.problem())
@@ -157,6 +171,14 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         }
         if (isMeasuring && isTooClose(frame)) {
             lose(Problem.TOO_CLOSE)
+            return
+        }
+        if (isMeasuring && trust.isTilted(frame.timestamp)) {
+            lose(Problem.TILTED)
+            return
+        }
+        if (isMeasuring && trust.needsStep(edgeMetres ?: nearestMetres)) {
+            lose(Problem.NEEDS_STEP)
             return
         }
         shapes.begin(width, height)
@@ -193,9 +215,11 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /**
      * The nearest real surface under the centre. A flat surface wins over raw
      * depth at about the same distance because it is steadier. Just off the edge
-     * of something, it is the edge and not what lies behind.
+     * of something, it is the edge and not what lies behind. Null while the
+     * distance is still jumping about.
      */
     protected fun findSurface(frame: Frame, view: View): Found? {
+        if (!trust.isSteady) return null
         val hits = surfaces(frame)
         val nearest = hits.firstOrNull()
         edgeMetres?.let { metres ->
@@ -285,6 +309,8 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
                 },
                 metres = edgeMetres ?: nearestMetres,
                 focusMetres = focusMetres(frame),
+                tilt = trust.tilt,
+                moved = trust.moved,
                 autofocus = config.focusMode == Config.FocusMode.AUTO,
                 depth = config.depthMode != Config.DepthMode.DISABLED,
             ),

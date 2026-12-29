@@ -19,6 +19,8 @@
     <string name="hint_too_fast">Move the phone more slowly.</string>
     <string name="hint_too_plain">This surface is too plain to follow. Aim at something with more detail.</string>
     <string name="hint_too_close">Too close to measure. Hold the phone at least 12 in (30 cm) away.</string>
+    <string name="hint_tilted">AR has lost track of level, so readings would be wrong. Go back and start again, then step slowly from side to side.</string>
+    <string name="hint_needs_step">Take a small step to the side and back, so the phone can judge distance. Turning it on the spot is not enough.</string>
     <string name="hint_camera_busy">Another app is using the camera. Close it and try again.</string>
 
     <string name="error_permission">Camera Measure needs the camera to measure. Allow camera access in Settings.</string>
@@ -124,7 +126,7 @@
     <string name="start_over">Start over</string>
     <string name="on">on</string>
     <string name="off">off</string>
-    <string name="diagnostics">Version %1$s, AR %2$s\nSurfaces %3$d, aim %4$s %5$s\nFocus %6$s, autofocus %7$s, depth %8$s</string>
+    <string name="diagnostics">Version %1$s, AR %2$s\nSurfaces %3$d, aim %4$s %5$s\nFocus %6$s, tilt %7$s, moved %8$s\nAutofocus %9$s, depth %10$s</string>
 
     <string name="mode_height">Height</string>
     <string name="height_title">Measure a height</string>

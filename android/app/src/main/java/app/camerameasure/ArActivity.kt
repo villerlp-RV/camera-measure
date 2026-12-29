@@ -7,6 +7,10 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
@@ -44,6 +48,7 @@ import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException
 import com.google.ar.core.exceptions.UnavailableException
 import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException
 import java.io.IOException
+import java.util.Locale
 import kotlin.concurrent.thread
 
 /** The length unit chosen last, shared by every screen. */
@@ -91,6 +96,13 @@ abstract class ArActivity : ComponentActivity() {
     /** What AR lengths are multiplied by before they are shown or saved. */
     protected var scale = 1f
         private set
+
+    private val gravityListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            renderer.gravity = event.values.copyOf(3)
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
 
     private var session: Session? = null
     private var installRequested = false
@@ -176,6 +188,8 @@ abstract class ArActivity : ComponentActivity() {
             report.hit,
             report.metres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
             report.focusMetres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
+            report.tilt?.let { String.format(Locale.US, "%.1f°", it) } ?: getString(R.string.no_reading),
+            LengthUnit.M.format(report.moved),
             getString(if (report.autofocus) R.string.on else R.string.off),
             getString(if (report.depth) R.string.on else R.string.off),
         )
@@ -296,10 +310,16 @@ abstract class ArActivity : ComponentActivity() {
         renderer.displayRotation = windowManager.defaultDisplay.rotation
         renderer.session = session
         binding.surface.onResume()
+        val sensors = getSystemService(SensorManager::class.java)
+        sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)?.let {
+            sensors.registerListener(gravityListener, it, SensorManager.SENSOR_DELAY_GAME)
+        }
     }
 
     override fun onPause() {
         super.onPause()
+        getSystemService(SensorManager::class.java).unregisterListener(gravityListener)
+        renderer.gravity = null
         // The drawing thread must stop before the session does.
         binding.surface.onPause()
         session?.pause()

@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.10", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.11", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -157,7 +157,7 @@ class ScreensTest {
         assertEquals(View.VISIBLE, modes.visibility)
         assertEquals("Length", (modes as TextView).text.toString())
         tape.findViewById<View>(R.id.hint).performLongClick()
-        tape.showDiagnostics(Diagnostics("PAUSED INSUFFICIENT_FEATURES", 12, "plane", 1.234f, 0.103f, true, true))
+        tape.showDiagnostics(Diagnostics("PAUSED INSUFFICIENT_FEATURES", 12, "plane", 1.234f, 0.103f, 4.5f, 0.12f, true, true))
         shadowOf(android.os.Looper.getMainLooper()).idle()
         assertNothingClipped(tape.window.decorView)
         shot(tape.window.decorView, "tape-start")
@@ -209,6 +209,8 @@ class ScreensTest {
         val states = mapOf(
             R.string.pit_too_shallow to PitState(PitCapture.Step.BOTTOM, problem = Problem.NONE, tooShallow = true),
             R.string.hint_too_close to PitState(PitCapture.Step.BOTTOM, problem = Problem.TOO_CLOSE),
+            R.string.hint_tilted to PitState(PitCapture.Step.BOTTOM, problem = Problem.TILTED),
+            R.string.hint_needs_step to PitState(PitCapture.Step.BOTTOM, problem = Problem.NEEDS_STEP),
         )
         for ((text, state) in states) {
             screen.state = state
@@ -235,7 +237,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000)
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.10"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.11"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)

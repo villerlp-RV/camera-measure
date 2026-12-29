@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.10, read this first
+## Status: version 1.11, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- The code is on the `main` branch. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.10 is on the `main` branch. Version 1.11 is on `claude/android-app`, waiting for the user's approval. It refuses to measure when AR's position cannot be trusted. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -35,7 +35,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 - `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `HeightRenderer`, `BoxRenderer`, `PitRenderer`, `DepthRenderer` and `RoomRenderer` build on it.
 - `RoomCapture` (in `Room.kt`), `HeightCapture`, `BoxCapture`, `DepthCapture` and `PitCapture` (in `Pit.kt`) hold the logic for each mode with no Android or AR code, so they can be tested.
 - The mode switcher is a drop-down list. It shows only before anything is placed, so a stray tap cannot lose a measurement.
-- Holding a finger on the hint at the top shows AR details: app version, tracking state, number of surfaces, what the ring is aimed at and how far away, autofocus and depth.
+- Holding a finger on the hint at the top shows AR details: app version, tracking state, number of surfaces, what the ring is aimed at and how far away, focus distance, tilt between AR's up and the phone's own, how far the phone has moved, autofocus and depth.
 - `ArActivity.capture` copies the camera surface with `PixelCopy`, because drawing the views leaves it blank. `Snapshot` adds the labels and the strip, and saves the result.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.
 
@@ -54,8 +54,9 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 11. A room's shape uses metres: x to the right and y down on the plan, seen from above.
 12. In Room mode, aim is not carried through a wall to the floor behind it. The phone seeing something more than 1 m above the floor, nearer than that floor point, counts as a wall.
 13. Everything on the GL thread is in uncorrected AR metres. `ArActivity.scale` is applied only where a length is shown, or a room saved. Never scale twice.
-14. Text the user sees goes in `strings.xml`.
-15. Give complete files, not fragments.
+14. ARCore can report TRACKING while its idea of the room is wrong. `TrustCheck` refuses to measure when AR's up and the gravity sensor differ by over 3 degrees for half a second, or when the phone has moved less than 5% of the distance to the target (at most 40 cm). `findSurface` gives nothing while the distance jumps by over 25%.
+15. Text the user sees goes in `strings.xml`.
+16. Give complete files, not fragments.
 
 ## Build and test
 
@@ -95,6 +96,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 | Ruler, lying on a laptop | 12.0 in | about 11.8 in between the markers | Good. Both points were on the ruler |
 | Laptop lid, side to side | 23.6 in | about 16 in, estimated | Points probably landed on things behind the lid. 1.7 looks for the nearer surface at an edge |
 | Room mode, aiming up a wall in 1.8 | 420.2 in | wall height, not measured | The app measured to the floor far behind the wall. Fixed in 1.9 |
+| Wall by a door, Height mode in 1.9 or 1.10 | 390.9 in | about 60 to 70 in, estimated | AR had lost its sense of level by about 4 degrees. 1.11 refuses to measure like that |
 | Built-in cabinet, side to side, Length mode in 1.9 or 1.10 | 73.1 in | 70 in, measured by the user | 3.1 in too much, one try. About 1.6 in of that is the points sitting past the cabinet's sides, which leaves about 2% |
 | Zip tie head, a few inches away | 2.3 in | about 0.3 in, estimated | Too close. Refused since 1.6 |
 | Laptop screen, Height mode, points on the bare screen | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much |
@@ -134,6 +136,7 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `PlanActivity.kt`, `PlanDrawing.kt`, `PlanExport.kt`, `RoomView.kt` | Floor plan, 3D view, PDF and picture |
 | `Calibration.kt` | The correction factor and its limits |
 | `Snapshot.kt` | Making and saving the picture of a measurement |
+| `TrustCheck.kt` | Refusing to measure when AR's position cannot be trusted |
 | `CloseCheck.kt` | Refusing to measure from too close |
 | `EdgeCheck.kt` | Choosing the object, not the background, at an edge |
 | `Geometry.kt` | Points, lines of sight, projection, label placement |
