@@ -45,7 +45,7 @@ Last updated: December 29, 2026, version 1.10.
 | 1.8 | Camera button that saves a picture with the figures below it | Button only |
 | 1.9 | Room height straight up from a corner | No |
 | 1.9 | Room aim stops at a wall | No |
-| 1.9 | Calibrate, from something of known length | No |
+| 1.9 | Calibrate, from something of known length | Button only |
 | 1.10 | Mode drop-down in place of six buttons | No |
 
 ## Failures
@@ -64,7 +64,7 @@ Last updated: December 29, 2026, version 1.10.
 
 ## Readings
 
-None used calibration. "Estimated" means that nobody measured the real size.
+R1 to R5 were taken before calibration existed. For R6 it is not known, but nothing suggests it was used. "Estimated" means that nobody measured the real size.
 
 | No. | Version | What | App | Real size | Error |
 |---|---|---|---|---|---|
@@ -73,14 +73,15 @@ None used calibration. "Estimated" means that nobody measured the real size.
 | R3 | 1.3 or earlier | Zip tie head, Pit | 2.3 in | about 0.3 in, estimated | about +2 in, see F4 |
 | R4 | 1.5 or later | Laptop screen, Height, bare screen | 10.9 in | about 8.6 in, from a ruler photo | about +2.3 in, see F7 |
 | R5 | 1.5 or later | Laptop screen, Height, sticky notes | 9.6 in | about 9.1 in, from a ruler photo | about +0.5 in, see F7 |
+| R6 | 1.9 or 1.10 | Built-in cabinet, side to side, Length, first try | 73.1 in | 70 in, measured by the user | +3.1 in (4.4%). In the screenshot the points sit about 1.6 in past the cabinet's sides in total. That leaves about 1.5 in (2%) |
 
-Every error so far is on the high side. Most have a cause of their own, so this is not yet proof that the phone's scale is off. T1 will show it.
+Every error so far is on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
 
 ## Tests to do
 
 | No. | Test | Result |
 |---|---|---|
-| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | |
+| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | Started. Longest: 73.1 in for 70 in, one try of three, see R6. Outside the 1 in goal |
 | T2 | Height: a door frame, from 6 to 8 ft back, with a tape | |
 | T3 | Room: the corner from F8, straight up the wall, with a tape | |
 | T4 | Length: the laptop lid from F6, along the gray frame | |

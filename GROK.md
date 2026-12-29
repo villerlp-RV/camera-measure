@@ -88,13 +88,14 @@ Keep every reading rather than an average, because the pattern shows the cause:
 
 ## Readings so far
 
-All are from the user's screenshots. The ruler, lid and zip tie rows are from version 1.3 or earlier. The Height mode rows are from 1.5 or later, but the exact version is not known. None used calibration.
+All are from the user's screenshots. The ruler, lid and zip tie rows are from version 1.3 or earlier. The Height mode rows are from 1.5 or later, but the exact version is not known. None is known to have used calibration.
 
 | What | App | Real size | What it shows |
 |---|---|---|---|
 | Ruler, lying on a laptop | 12.0 in | about 11.8 in between the markers | Good. Both points were on the ruler |
 | Laptop lid, side to side | 23.6 in | about 16 in, estimated | Points probably landed on things behind the lid. 1.7 looks for the nearer surface at an edge |
 | Room mode, aiming up a wall in 1.8 | 420.2 in | wall height, not measured | The app measured to the floor far behind the wall. Fixed in 1.9 |
+| Built-in cabinet, side to side, Length mode in 1.9 or 1.10 | 73.1 in | 70 in, measured by the user | 3.1 in too much, one try. About 1.6 in of that is the points sitting past the cabinet's sides, which leaves about 2% |
 | Zip tie head, a few inches away | 2.3 in | about 0.3 in, estimated | Too close. Refused since 1.6 |
 | Laptop screen, Height mode, points on the bare screen | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much |
 | Same screen, Height mode, points on sticky notes | 9.6 in | about 9.1 in between the markers, from a ruler photo | About 0.5 in too much. The lid's lean could account for that. The bare, glossy screen was probably the main cause of the larger error above |
