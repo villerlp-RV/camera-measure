@@ -5,7 +5,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 ## Status: version 1.10, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.8 is on the `main` branch. Versions 1.9 and 1.10 are on `claude/android-app`, waiting for the user's approval. 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- The code is on the `main` branch. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
 - Already in place: autofocus, anchors, taps handled on the GL thread, no readings or taps while tracking is lost, a unit choice that is remembered, undo, a mode switcher, a lock pulse, slow-down and low-light hints, saved rooms, and an AR details panel.
