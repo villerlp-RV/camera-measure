@@ -128,6 +128,18 @@ class ScreensTest {
         assertEquals("Width 66.0 cm\nDepth 43.0 cm\nHeight 41.0 cm\nVolume 116.4 L", details)
     }
 
+    @Test fun pitScreenFitsAtEveryStep() {
+        val screen = Robolectric.buildActivity(PitActivity::class.java).create().start().visible().get()
+        for (placed in 0..2) for (aiming in listOf(true, false)) {
+            screen.state = PitState(placed, aiming, 1.83f.takeIf { placed > 0 && aiming }, Problem.NONE)
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            assertEquals(aiming || placed == 2, screen.findViewById<View>(R.id.primary).isEnabled)
+            if (aiming) shot(screen.window.decorView, "pit-$placed")
+        }
+    }
+
     @Test fun roomScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
         for (step in RoomCapture.Step.entries) {

@@ -48,6 +48,20 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/pit"
+            style="@style/Card"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                style="@style/Title"
+                android:text="@string/pit_title" />
+
+            <TextView
+                style="@style/Body"
+                android:text="@string/pit_body" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/room"
             style="@style/Card"
             android:layout_marginBottom="12dp">

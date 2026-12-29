@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
         fillScreen(binding.root)
         binding.tape.setOnClickListener { startActivity(Intent(this, TapeActivity::class.java)) }
         binding.object3d.setOnClickListener { startActivity(Intent(this, BoxActivity::class.java)) }
+        binding.pit.setOnClickListener { startActivity(Intent(this, PitActivity::class.java)) }
         binding.room.setOnClickListener { startActivity(Intent(this, RoomActivity::class.java)) }
     }
 

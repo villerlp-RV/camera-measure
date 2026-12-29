@@ -99,4 +99,13 @@
     <string name="set_corner">Set corner</string>
     <string name="set_width">Set width</string>
     <string name="set_depth">Set depth</string>
+
+    <string name="pit_title">Measure a pit</string>
+    <string name="pit_body">Get the depth of a pit, trench or hole from the ground beside it.</string>
+    <string name="pit_find_ground">Stay back from the edge. Point at the ground beside the pit and move the phone slowly from side to side.</string>
+    <string name="pit_ground">Stay back from the edge. Aim at the ground beside the pit, then tap.</string>
+    <string name="pit_find_bottom">Aim at the bottom of the pit and move the phone slowly from side to side.</string>
+    <string name="pit_bottom">Aim at the bottom of the pit, then tap.</string>
+    <string name="pit_done">Depth is measured straight down from ground level.</string>
+    <string name="set_ground">Set ground level</string>
 </resources>

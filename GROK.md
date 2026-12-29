@@ -6,6 +6,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 
 - **Measure a length.** Point 1 locks to the real spot. A green line follows from it to the centre of the camera view, with the live distance just above the line. A second tap sets point 2.
 - **Measure an object.** Four taps give the width, height and depth of a box, cooler or piece of furniture: two bottom front corners, the top front edge, then the top back edge. All of them can be seen from the front.
+- **Measure a pit.** Tap the ground beside a pit, trench or hole, then a spot at the bottom. The depth is straight down between the two levels, however far apart the spots are.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it), then add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
 - Rooms are saved on the phone. A plan can be shared as a PDF or a picture.
 - Units: cm, mm, m, in, ft.
@@ -16,9 +17,9 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 
 ## How it works
 
-- `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `BoxActivity` and `RoomActivity` build on it.
-- `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `BoxRenderer` and `RoomRenderer` build on it.
-- `RoomCapture` (in `Room.kt`) and `BoxCapture` hold the room and object logic with no Android or AR code, so they can be tested.
+- `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `BoxActivity`, `PitActivity` and `RoomActivity` build on it.
+- `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `BoxRenderer`, `PitRenderer` and `RoomRenderer` build on it.
+- `RoomCapture` (in `Room.kt`), `BoxCapture` and `Pit` hold the room, object and pit logic with no Android or AR code, so they can be tested.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.
 
 ## Rules
@@ -28,9 +29,10 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 3. ARCore objects may only be used on the GL thread. Queue taps with `onNextFrame`.
 4. Show no reading and place no point while tracking is lost.
 5. Room corners always land on the floor, so room mode cannot measure an object. Objects use the nearest level surface, which may be a table or truck bed. Room corners use the lowest floor surface extended to the walls, because ARCore's floor outline usually stops short of them.
-6. A room's shape uses metres: x to the right and y down on the plan, seen from above.
-7. Text the user sees goes in `strings.xml`.
-8. Give complete files, not fragments.
+6. ARCore often stretches the ground surface across a hole. `Pit.bottom` skips that false ground, and trusts measured depth when the phone has it.
+7. A room's shape uses metres: x to the right and y down on the plan, seen from above.
+8. Text the user sees goes in `strings.xml`.
+9. Give complete files, not fragments.
 
 ## Build and test
 
@@ -38,11 +40,11 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object mode (version 1.1) has not been tried on a phone.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object mode (version 1.1) and pit mode (version 1.2) have not been confirmed on a phone.
 
 ## Not built yet
 
-Saving objects, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
+Saving objects and pits, pit length, width and volume, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
 
 ## Main files
 
@@ -56,12 +58,17 @@ import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import com.google.ar.core.Camera
 import com.google.ar.core.Coordinates2d
+import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
+import com.google.ar.core.HitResult
+import com.google.ar.core.Plane
+import com.google.ar.core.Point
 import com.google.ar.core.Pose
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.CameraNotAvailableException
+import com.google.ar.core.exceptions.NotYetAvailableException
 import java.nio.FloatBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.microedition.khronos.egl.EGLConfig
@@ -188,6 +195,31 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         onLabels(labels)
     }
 
+    /** Every real surface under the centre, nearest first. */
+    protected fun surfaces(frame: Frame): List<HitResult> = try {
+        frame.hitTest(width / 2f, height / 2f).filter { it.isOnSurface() }
+    } catch (_: NotYetAvailableException) {
+        emptyList()
+    }
+
+    /**
+     * The nearest real surface under the centre. A flat surface wins over raw
+     * depth at about the same distance because it is steadier.
+     */
+    protected fun findSurface(frame: Frame): HitResult? {
+        val hits = surfaces(frame)
+        val nearest = hits.firstOrNull() ?: return null
+        return hits.firstOrNull { it.trackable is Plane && it.distance - nearest.distance < PLANE_MARGIN_METRES }
+            ?: nearest
+    }
+
+    private fun HitResult.isOnSurface(): Boolean = when (val target = trackable) {
+        is Plane -> target.isPoseInPolygon(hitPose)
+        is DepthPoint -> true
+        is Point -> target.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL
+        else -> false
+    }
+
     /** The ring that marks the exact centre of the view. */
     protected fun drawAim(found: Boolean) {
         val center = ScreenPoint(width / 2f, height / 2f)
@@ -239,6 +271,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     }
 
     protected companion object {
+        private const val PLANE_MARGIN_METRES = 0.03f
         val GREEN = floatArrayOf(0.29f, 0.87f, 0.5f, 1f)
         val AMBER = floatArrayOf(0.98f, 0.75f, 0.14f, 1f)
         val WHITE = floatArrayOf(1f, 1f, 1f, 1f)
@@ -265,13 +298,9 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 package app.camerameasure
 
 import com.google.ar.core.Anchor
-import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.HitResult
-import com.google.ar.core.Plane
-import com.google.ar.core.Point
 import com.google.ar.core.TrackingState
-import com.google.ar.core.exceptions.NotYetAvailableException
 
 data class TapeState(
     val placed: Int = 0,
@@ -331,28 +360,6 @@ class TapeRenderer(
 
     override fun onNotTracking(problem: Problem) = publish(TapeState(placed = anchors.size, problem = problem))
 
-    /**
-     * The nearest real surface under the centre. A flat surface wins over raw
-     * depth at about the same distance because it is steadier.
-     */
-    private fun findSurface(frame: Frame): HitResult? {
-        val hits = try {
-            frame.hitTest(width / 2f, height / 2f).filter { it.isOnSurface() }
-        } catch (_: NotYetAvailableException) {
-            return null
-        }
-        val nearest = hits.firstOrNull() ?: return null
-        return hits.firstOrNull { it.trackable is Plane && it.distance - nearest.distance < PLANE_MARGIN_METRES }
-            ?: nearest
-    }
-
-    private fun HitResult.isOnSurface(): Boolean = when (val target = trackable) {
-        is Plane -> target.isPoseInPolygon(hitPose)
-        is DepthPoint -> true
-        is Point -> target.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL
-        else -> false
-    }
-
     private fun clearAnchors() {
         anchors.forEach { it.detach() }
         anchors.clear()
@@ -362,10 +369,6 @@ class TapeRenderer(
         if (state == lastState) return
         lastState = state
         onState(state)
-    }
-
-    private companion object {
-        const val PLANE_MARGIN_METRES = 0.03f
     }
 }
 ```
@@ -473,14 +476,14 @@ class BoxRenderer(
     private fun updateAim(frame: Frame, view: View) {
         val base = anchor?.pose
         aim = if (base == null) null else capture.aim(view.center.from(base))
-        hit = if (base == null) findSurface(frame) else null
+        hit = if (base == null) findLevelSurface(frame) else null
     }
 
     /**
      * The nearest level surface under the centre: the one the object stands on,
      * which may be a table or a truck bed rather than the lowest surface around.
      */
-    private fun findSurface(frame: Frame): HitResult? {
+    private fun findLevelSurface(frame: Frame): HitResult? {
         val level = frame.hitTest(width / 2f, height / 2f).filter {
             (it.trackable as? Plane)?.type == Plane.Type.HORIZONTAL_UPWARD_FACING
         }
@@ -489,6 +492,129 @@ class BoxRenderer(
     }
 
     private fun publish(state: BoxState) {
+        if (state == lastState) return
+        lastState = state
+        onState(state)
+    }
+}
+```
+
+### `android/app/src/main/java/app/camerameasure/PitRenderer.kt`
+
+```kotlin
+package app.camerameasure
+
+import com.google.ar.core.Anchor
+import com.google.ar.core.DepthPoint
+import com.google.ar.core.Frame
+import com.google.ar.core.HitResult
+import com.google.ar.core.Plane
+import com.google.ar.core.TrackingState
+
+data class PitState(
+    val placed: Int = 0,
+    val aiming: Boolean = false,
+    val metres: Float? = null,
+    val problem: Problem = Problem.STARTING,
+) {
+    val done get() = placed == 2
+
+    val hint: Int
+        get() = when {
+            problem != Problem.NONE -> problem.hint
+            done -> R.string.pit_done
+            placed == 1 -> if (aiming) R.string.pit_bottom else R.string.pit_find_bottom
+            else -> if (aiming) R.string.pit_ground else R.string.pit_find_ground
+        }
+}
+
+/** Measures straight down from the ground beside a pit to a spot at the bottom. */
+class PitRenderer(
+    density: Float,
+    onLabels: (List<LineLabel>) -> Unit,
+    private val onState: (PitState) -> Unit,
+) : ArRenderer(density, onLabels) {
+
+    private var ground: Anchor? = null
+    private var bottom: Anchor? = null
+    private var hit: HitResult? = null
+    private var lastState: PitState? = null
+
+    fun place() = onNextFrame {
+        val found = hit ?: return@onNextFrame
+        if (ground == null) ground = found.createAnchor() else if (bottom == null) bottom = found.createAnchor()
+        hit = null
+    }
+
+    fun undo() = onNextFrame {
+        if (bottom != null) {
+            bottom?.detach()
+            bottom = null
+        } else {
+            clearAnchors()
+        }
+        hit = null
+    }
+
+    fun clear() = onNextFrame(::clearAnchors)
+
+    override fun onTracking(frame: Frame, view: View): List<LineLabel> {
+        if (ground?.trackingState == TrackingState.STOPPED || bottom?.trackingState == TrackingState.STOPPED) clearAnchors()
+        hit = find(frame)
+        runActions()
+        if (hit == null) hit = find(frame)
+
+        val edge = ground?.pose?.position()
+        val low = bottom?.pose?.position() ?: hit?.hitPose?.position().takeIf { edge != null }
+        val labels = mutableListOf<LineLabel>()
+        var depth: Float? = null
+        if (edge != null && low != null) {
+            // Straight down, however far across the pit the bottom spot is.
+            val above = low.copy(y = edge.y)
+            depth = edge.y - low.y
+            drawLine(view.projector.line(edge, above), WHITE, 2f)
+            view.projector.line(above, low)?.let {
+                drawLine(it, if (bottom == null) AMBER else GREEN)
+                labels += LineLabel(it, depth, true)
+            }
+        }
+        edge?.let { drawPoint(view.projector, it) }
+        bottom?.let { drawPoint(view.projector, it.pose.position()) }
+
+        val placed = if (bottom != null) 2 else if (ground != null) 1 else 0
+        if (placed < 2) drawAim(hit != null)
+        publish(PitState(placed, hit != null, depth, Problem.NONE))
+        return labels
+    }
+
+    override fun onNotTracking(problem: Problem) =
+        publish(PitState(placed = if (bottom != null) 2 else if (ground != null) 1 else 0, problem = problem))
+
+    private fun find(frame: Frame): HitResult? {
+        val level = ground?.pose?.ty() ?: return findSurface(frame)
+        if (bottom != null) return null
+        val hits = surfaces(frame)
+        return Pit.bottom(
+            level,
+            hits.map {
+                val source = when (it.trackable) {
+                    is DepthPoint -> Pit.Source.DEPTH
+                    is Plane -> Pit.Source.PLANE
+                    else -> Pit.Source.POINT
+                }
+                Pit.Candidate(source, it.hitPose.ty(), it.distance)
+            },
+        )?.let(hits::get)
+    }
+
+    private fun clearAnchors() {
+        ground?.detach()
+        bottom?.detach()
+        ground = null
+        bottom = null
+    }
+
+    private fun publish(state: PitState) {
         if (state == lastState) return
         lastState = state
         onState(state)
@@ -1084,6 +1210,60 @@ class BoxActivity : ArActivity() {
 }
 ```
 
+### `android/app/src/main/java/app/camerameasure/PitActivity.kt`
+
+```kotlin
+package app.camerameasure
+
+import android.os.Bundle
+import androidx.core.view.isVisible
+
+/** Measures how deep a pit, trench or hole is. */
+class PitActivity : ArActivity() {
+    override val renderer by lazy {
+        PitRenderer(
+            resources.displayMetrics.density,
+            onLabels = { runOnUiThread { showLabels(it) } },
+            onState = {
+                runOnUiThread {
+                    state = it
+                    showState()
+                }
+            },
+        )
+    }
+    internal var state = PitState()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding.primary.setOnClickListener { if (state.done) renderer.clear() else onAimTapped() }
+        binding.secondary.setText(R.string.undo)
+        binding.secondary.setOnClickListener { renderer.undo() }
+        showState()
+    }
+
+    override fun onAimTapped() {
+        if (!state.aiming || state.done) return
+        tick()
+        renderer.place()
+    }
+
+    override fun showState() {
+        binding.hint.setText(state.hint)
+        showReading(state.metres)
+        binding.secondary.isVisible = state.placed > 0
+        binding.primary.isEnabled = state.done || state.aiming
+        binding.primary.setText(
+            when (state.placed) {
+                0 -> R.string.set_ground
+                1 -> R.string.set_depth
+                else -> R.string.new_measurement
+            },
+        )
+    }
+}
+```
+
 ### `android/app/src/main/java/app/camerameasure/RoomActivity.kt`
 
 ```kotlin
@@ -1377,6 +1557,46 @@ class BoxCapture {
         val ORIGIN = Vec3(0f, 0f, 0f)
         const val MIN_SIZE = 0.01f
         const val MAX_REACH = 10f
+    }
+}
+```
+
+### `android/app/src/main/java/app/camerameasure/Pit.kt`
+
+```kotlin
+package app.camerameasure
+
+/** Chooses which surface is the bottom of a pit. */
+object Pit {
+    enum class Source { DEPTH, PLANE, POINT }
+
+    /** A surface under the centre of the view. [level] is its height in the room. */
+    data class Candidate(val source: Source, val level: Float, val distance: Float)
+
+    /** Anything closer to ground level than this is the ground, not the pit. */
+    const val MIN_DEPTH = 0.03f
+    private const val PLANE_MARGIN = 0.05f
+
+    /**
+     * The index of the bottom in [candidates], or null when the view is on the ground.
+     *
+     * ARCore often stretches the ground surface across the hole, so the nearest
+     * hit can be ground that is not there. Measured depth shows what the camera
+     * really sees, so it decides whenever the phone has it.
+     */
+    fun bottom(groundLevel: Float, candidates: List<Candidate>): Int? {
+        fun Candidate.isBelow() = groundLevel - level >= MIN_DEPTH
+        val seen = candidates.indexOfFirst { it.source == Source.DEPTH }
+        if (seen >= 0) {
+            val depth = candidates[seen]
+            if (!depth.isBelow()) return null
+            // A flat surface at the same place is steadier than one depth reading.
+            val flat = candidates.indexOfFirst {
+                it.source == Source.PLANE && it.isBelow() && kotlin.math.abs(it.distance - depth.distance) < PLANE_MARGIN
+            }
+            return if (flat >= 0) flat else seen
+        }
+        return candidates.indices.filter { candidates[it].isBelow() }.minByOrNull { candidates[it].distance }
     }
 }
 ```

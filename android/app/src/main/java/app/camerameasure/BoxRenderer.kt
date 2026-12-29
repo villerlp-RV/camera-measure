@@ -98,14 +98,14 @@ class BoxRenderer(
     private fun updateAim(frame: Frame, view: View) {
         val base = anchor?.pose
         aim = if (base == null) null else capture.aim(view.center.from(base))
-        hit = if (base == null) findSurface(frame) else null
+        hit = if (base == null) findLevelSurface(frame) else null
     }
 
     /**
      * The nearest level surface under the centre: the one the object stands on,
      * which may be a table or a truck bed rather than the lowest surface around.
      */
-    private fun findSurface(frame: Frame): HitResult? {
+    private fun findLevelSurface(frame: Frame): HitResult? {
         val level = frame.hitTest(width / 2f, height / 2f).filter {
             (it.trackable as? Plane)?.type == Plane.Type.HORIZONTAL_UPWARD_FACING
         }

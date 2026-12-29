@@ -1,13 +1,9 @@
 package app.camerameasure
 
 import com.google.ar.core.Anchor
-import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.HitResult
-import com.google.ar.core.Plane
-import com.google.ar.core.Point
 import com.google.ar.core.TrackingState
-import com.google.ar.core.exceptions.NotYetAvailableException
 
 data class TapeState(
     val placed: Int = 0,
@@ -67,28 +63,6 @@ class TapeRenderer(
 
     override fun onNotTracking(problem: Problem) = publish(TapeState(placed = anchors.size, problem = problem))
 
-    /**
-     * The nearest real surface under the centre. A flat surface wins over raw
-     * depth at about the same distance because it is steadier.
-     */
-    private fun findSurface(frame: Frame): HitResult? {
-        val hits = try {
-            frame.hitTest(width / 2f, height / 2f).filter { it.isOnSurface() }
-        } catch (_: NotYetAvailableException) {
-            return null
-        }
-        val nearest = hits.firstOrNull() ?: return null
-        return hits.firstOrNull { it.trackable is Plane && it.distance - nearest.distance < PLANE_MARGIN_METRES }
-            ?: nearest
-    }
-
-    private fun HitResult.isOnSurface(): Boolean = when (val target = trackable) {
-        is Plane -> target.isPoseInPolygon(hitPose)
-        is DepthPoint -> true
-        is Point -> target.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL
-        else -> false
-    }
-
     private fun clearAnchors() {
         anchors.forEach { it.detach() }
         anchors.clear()
@@ -98,9 +72,5 @@ class TapeRenderer(
         if (state == lastState) return
         lastState = state
         onState(state)
-    }
-
-    private companion object {
-        const val PLANE_MARGIN_METRES = 0.03f
     }
 }

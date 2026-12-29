@@ -5,12 +5,17 @@ import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import com.google.ar.core.Camera
 import com.google.ar.core.Coordinates2d
+import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
+import com.google.ar.core.HitResult
+import com.google.ar.core.Plane
+import com.google.ar.core.Point
 import com.google.ar.core.Pose
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingFailureReason
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.CameraNotAvailableException
+import com.google.ar.core.exceptions.NotYetAvailableException
 import java.nio.FloatBuffer
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.microedition.khronos.egl.EGLConfig
@@ -137,6 +142,31 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         onLabels(labels)
     }
 
+    /** Every real surface under the centre, nearest first. */
+    protected fun surfaces(frame: Frame): List<HitResult> = try {
+        frame.hitTest(width / 2f, height / 2f).filter { it.isOnSurface() }
+    } catch (_: NotYetAvailableException) {
+        emptyList()
+    }
+
+    /**
+     * The nearest real surface under the centre. A flat surface wins over raw
+     * depth at about the same distance because it is steadier.
+     */
+    protected fun findSurface(frame: Frame): HitResult? {
+        val hits = surfaces(frame)
+        val nearest = hits.firstOrNull() ?: return null
+        return hits.firstOrNull { it.trackable is Plane && it.distance - nearest.distance < PLANE_MARGIN_METRES }
+            ?: nearest
+    }
+
+    private fun HitResult.isOnSurface(): Boolean = when (val target = trackable) {
+        is Plane -> target.isPoseInPolygon(hitPose)
+        is DepthPoint -> true
+        is Point -> target.orientationMode == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL
+        else -> false
+    }
+
     /** The ring that marks the exact centre of the view. */
     protected fun drawAim(found: Boolean) {
         val center = ScreenPoint(width / 2f, height / 2f)
@@ -188,6 +218,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     }
 
     protected companion object {
+        private const val PLANE_MARGIN_METRES = 0.03f
         val GREEN = floatArrayOf(0.29f, 0.87f, 0.5f, 1f)
         val AMBER = floatArrayOf(0.98f, 0.75f, 0.14f, 1f)
         val WHITE = floatArrayOf(1f, 1f, 1f, 1f)
