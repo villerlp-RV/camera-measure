@@ -217,6 +217,7 @@ export default function MeasureApp() {
           defaultUnit={defaultUnit}
           pixelLength={pixelLength}
           onSubmit={handleCalibrateSubmit}
+          onRedoPoints={clearPoints}
         />
         <AccuracyDialog open={accuracyOpen} onOpenChange={setAccuracyOpen} />
         <PwaRegister />

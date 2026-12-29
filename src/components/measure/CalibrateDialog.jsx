@@ -16,6 +16,7 @@ export default function CalibrateDialog({
   defaultUnit,
   pixelLength,
   onSubmit,
+  onRedoPoints,
 }) {
   const [value, setValue] = useState("85.6");
   const [unit, setUnit] = useState("mm");
@@ -46,7 +47,8 @@ export default function CalibrateDialog({
             Set the real length
           </DialogTitle>
           <DialogDescription className="text-[12px] leading-relaxed text-white/45">
-            How long is the object between your two points? A credit card's long edge is 85.6 mm.
+            Your two points are set. Enter the true length between them. A credit card's long edge is
+            85.6 mm.
           </DialogDescription>
         </DialogHeader>
 
@@ -87,12 +89,24 @@ export default function CalibrateDialog({
           )}
           {error && <p className="text-[12px] text-red-400">{error}</p>}
 
-          <button
-            type="submit"
-            className="h-12 w-full rounded-xl bg-[#4ade80] text-[14px] font-bold text-[#06210f] transition-transform active:scale-[0.98]"
-          >
-            Save scale
-          </button>
+          <div className="flex gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onRedoPoints?.();
+                onOpenChange(false);
+              }}
+              className="h-12 flex-1 rounded-xl border border-white/15 bg-white/[0.04] text-[13px] font-semibold text-white/70 transition-transform active:scale-[0.98]"
+            >
+              Redo points
+            </button>
+            <button
+              type="submit"
+              className="h-12 flex-[1.6] rounded-xl bg-[#4ade80] text-[14px] font-bold text-[#06210f] transition-transform active:scale-[0.98]"
+            >
+              Save scale
+            </button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

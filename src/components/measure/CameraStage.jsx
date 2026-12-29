@@ -21,11 +21,37 @@ function roundedRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-function drawPoint(ctx, x, y, { index, filled, color, locked }) {
+function drawPoint(ctx, x, y, { index, filled, color, locked, mode, stageWidth }) {
   ctx.save();
 
-  // Locked reference point gets a dashed halo so it reads as anchored.
-  if (locked) {
+  if (locked && mode === "calibrate") {
+    // Calibrating: a gold double ring and a badge show that point 1 is fixed.
+    ctx.beginPath();
+    ctx.arc(x, y, 28, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(251,191,36,0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Beside the index chip, on whichever side has room.
+    const badgeX = x + 48 > stageWidth - 4 ? x - 48 : x + 12;
+    roundedRect(ctx, badgeX, y - 32, 36, 16, 8);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = "#0f0f1a";
+    ctx.font = "700 9px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LOCK", badgeX + 18, y - 23.5);
+  } else if (locked) {
+    // Measuring: a quieter dashed halo.
     ctx.beginPath();
     ctx.arc(x, y, 21, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(255,255,255,0.32)";
@@ -156,6 +182,8 @@ export default function CameraStage({
         filled: index === 0,
         color: accent,
         locked: index === 0 && px.length === 2,
+        mode,
+        stageWidth: w,
       });
     });
 
