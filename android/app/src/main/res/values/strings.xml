@@ -85,4 +85,18 @@
     <string name="delete_title">Delete %1$s?</string>
     <string name="delete_message">This cannot be undone.</string>
     <string name="sheet_note">Measured with a phone camera. Check with a tape measure before ordering or cutting. Wall area leaves out doors and windows.</string>
+
+    <string name="object_title">Measure an object</string>
+    <string name="object_body">Get the width, depth and height of a box, cooler or piece of furniture.</string>
+    <string name="box_find_surface">Point at the surface the object stands on and move the phone slowly from side to side.</string>
+    <string name="box_first">Stand in front of the object. Aim at a front corner where it meets the surface, then tap.</string>
+    <string name="box_width">Aim at the other front corner at the bottom, then tap.</string>
+    <string name="box_height">Aim at the top front edge, then tap.</string>
+    <string name="box_depth">Aim at the top back edge, then tap.</string>
+    <string name="box_depth_higher">Hold the phone higher so you can see the top, then aim at its back edge.</string>
+    <string name="box_done">Done. Walk around it to check the outline.</string>
+    <string name="box_size">Width %1$s\nDepth %2$s\nHeight %3$s\nVolume %4$s</string>
+    <string name="set_corner">Set corner</string>
+    <string name="set_width">Set width</string>
+    <string name="set_depth">Set depth</string>
 </resources>

@@ -34,6 +34,20 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/object3d"
+            style="@style/Card"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                style="@style/Title"
+                android:text="@string/object_title" />
+
+            <TextView
+                style="@style/Body"
+                android:text="@string/object_body" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/room"
             style="@style/Card"
             android:layout_marginBottom="12dp">

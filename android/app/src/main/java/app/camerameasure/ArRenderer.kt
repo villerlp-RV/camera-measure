@@ -195,5 +195,14 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         val DARK = floatArrayOf(0.05f, 0.05f, 0.09f, 1f)
 
         fun Pose.position() = Vec3(tx(), ty(), tz())
+        fun Vec3.toArray() = floatArrayOf(x, y, z)
+        fun Pose.apply(p: Vec3) = transformPoint(p.toArray()).let { Vec3(it[0], it[1], it[2]) }
+
+        /** The same line of sight, seen from [base]. */
+        fun Ray.from(base: Pose): Ray {
+            val inverse = base.inverse()
+            val turned = inverse.rotateVector(direction.toArray())
+            return Ray(inverse.apply(origin), Vec3(turned[0], turned[1], turned[2]))
+        }
     }
 }

@@ -27,6 +27,11 @@ enum class LengthUnit(val label: String, private val perMetre: Double, private v
         if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
         else String.format(Locale.US, "%,.0f ft³", cubicMetres / FOOT / FOOT / FOOT)
 
+    /** For objects, which are too small for whole feet or metres. */
+    fun formatCapacity(cubicMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.1f L", cubicMetres * 1000)
+        else String.format(Locale.US, "%,.2f ft³", cubicMetres / FOOT / FOOT / FOOT)
+
     companion object {
         private const val FOOT = 0.3048f
 

@@ -110,9 +110,7 @@ class RoomRenderer(
             aim = null
             floorHit = findFloor(view.center)
         } else {
-            val inverse = base.inverse()
-            val direction = inverse.rotateVector(view.center.direction.toArray())
-            aim = capture.aim(Ray(inverse.apply(view.center.origin), Vec3(direction[0], direction[1], direction[2])))
+            aim = capture.aim(view.center.from(base))
         }
     }
 
@@ -211,8 +209,6 @@ class RoomRenderer(
     }
 
     private fun Corner.up(y: Float) = Vec3(x, y, this.y)
-    private fun Vec3.toArray() = floatArrayOf(x, y, z)
-    private fun Pose.apply(p: Vec3) = transformPoint(p.toArray()).let { Vec3(it[0], it[1], it[2]) }
 
     private companion object {
         /** Ignores small stray surfaces, such as reflections below the floor. */

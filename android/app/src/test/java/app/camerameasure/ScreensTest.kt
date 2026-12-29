@@ -114,6 +114,20 @@ class ScreensTest {
         assertEquals(View.INVISIBLE, label.visibility)
     }
 
+    @Test fun objectScreenFitsAtEveryStep() {
+        val screen = Robolectric.buildActivity(BoxActivity::class.java).create().start().visible().get()
+        for (step in BoxCapture.Step.entries) {
+            val size = BoxSize(0.66f, 0.43f, 0.41f).takeIf { step == BoxCapture.Step.DONE }
+            screen.state = BoxState(step, true, 0.66f, size, Problem.NONE)
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            shot(screen.window.decorView, "box-${step.name.lowercase()}")
+        }
+        val details = screen.findViewById<TextView>(R.id.details).text.toString()
+        assertEquals("Width 66.0 cm\nDepth 43.0 cm\nHeight 41.0 cm\nVolume 116.4 L", details)
+    }
+
     @Test fun roomScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
         for (step in RoomCapture.Step.entries) {

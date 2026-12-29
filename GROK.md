@@ -5,6 +5,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 ## What it does
 
 - **Measure a length.** Point 1 locks to the real spot. A green line follows from it to the centre of the camera view, with the live distance just above the line. A second tap sets point 2.
+- **Measure an object.** Four taps give the width, height and depth of a box, cooler or piece of furniture: two bottom front corners, the top front edge, then the top back edge. All of them can be seen from the front.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it), then add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
 - Rooms are saved on the phone. A plan can be shared as a PDF or a picture.
 - Units: cm, mm, m, in, ft.
@@ -15,9 +16,9 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 
 ## How it works
 
-- `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity` and `RoomActivity` build on it.
-- `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer` and `RoomRenderer` build on it.
-- `RoomCapture` (in `Room.kt`) holds all the room logic with no Android or AR code, so it can be tested.
+- `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `BoxActivity` and `RoomActivity` build on it.
+- `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `BoxRenderer` and `RoomRenderer` build on it.
+- `RoomCapture` (in `Room.kt`) and `BoxCapture` hold the room and object logic with no Android or AR code, so they can be tested.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.
 
 ## Rules
@@ -26,7 +27,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 2. Points are ARCore anchors or are relative to one. Never store a point as a screen position.
 3. ARCore objects may only be used on the GL thread. Queue taps with `onNextFrame`.
 4. Show no reading and place no point while tracking is lost.
-5. Floor corners use the lowest floor surface extended to the walls, because ARCore's floor outline usually stops short of them.
+5. Room corners always land on the floor, so room mode cannot measure an object. Objects use the nearest level surface, which may be a table or truck bed. Room corners use the lowest floor surface extended to the walls, because ARCore's floor outline usually stops short of them.
 6. A room's shape uses metres: x to the right and y down on the plan, seen from above.
 7. Text the user sees goes in `strings.xml`.
 8. Give complete files, not fragments.
@@ -37,11 +38,11 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. The camera, tracking and accuracy have **not** been tried on a real phone.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object mode (version 1.1) has not been tried on a phone.
 
 ## Not built yet
 
-Automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
+Saving objects, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
 
 ## Main files
 
@@ -245,6 +246,15 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         val DARK = floatArrayOf(0.05f, 0.05f, 0.09f, 1f)
 
         fun Pose.position() = Vec3(tx(), ty(), tz())
+        fun Vec3.toArray() = floatArrayOf(x, y, z)
+        fun Pose.apply(p: Vec3) = transformPoint(p.toArray()).let { Vec3(it[0], it[1], it[2]) }
+
+        /** The same line of sight, seen from [base]. */
+        fun Ray.from(base: Pose): Ray {
+            val inverse = base.inverse()
+            val turned = inverse.rotateVector(direction.toArray())
+            return Ray(inverse.apply(origin), Vec3(turned[0], turned[1], turned[2]))
+        }
     }
 }
 ```
@@ -356,6 +366,132 @@ class TapeRenderer(
 
     private companion object {
         const val PLANE_MARGIN_METRES = 0.03f
+    }
+}
+```
+
+### `android/app/src/main/java/app/camerameasure/BoxRenderer.kt`
+
+```kotlin
+package app.camerameasure
+
+import com.google.ar.core.Anchor
+import com.google.ar.core.Frame
+import com.google.ar.core.HitResult
+import com.google.ar.core.Plane
+import com.google.ar.core.Pose
+import com.google.ar.core.TrackingState
+
+data class BoxState(
+    val step: BoxCapture.Step = BoxCapture.Step.FIRST,
+    val aiming: Boolean = false,
+    val metres: Float? = null,
+    val size: BoxSize? = null,
+    val problem: Problem = Problem.STARTING,
+) {
+    val hint: Int
+        get() = when {
+            problem != Problem.NONE -> problem.hint
+            step == BoxCapture.Step.FIRST -> if (aiming) R.string.box_first else R.string.box_find_surface
+            step == BoxCapture.Step.WIDTH -> R.string.box_width
+            step == BoxCapture.Step.HEIGHT -> R.string.box_height
+            step == BoxCapture.Step.DEPTH -> if (aiming) R.string.box_depth else R.string.box_depth_higher
+            else -> R.string.box_done
+        }
+}
+
+/** Measures the width, height and depth of an object standing on a flat surface. */
+class BoxRenderer(
+    density: Float,
+    onLabels: (List<LineLabel>) -> Unit,
+    private val onState: (BoxState) -> Unit,
+    private val onTooSmall: () -> Unit,
+) : ArRenderer(density, onLabels) {
+
+    private val capture = BoxCapture()
+    private var anchor: Anchor? = null
+    private var hit: HitResult? = null
+    private var aim: Vec3? = null
+    private var lastState: BoxState? = null
+
+    fun place() = onNextFrame {
+        if (anchor == null) {
+            val found = hit ?: return@onNextFrame
+            // Level with the room, whichever way the surface was detected.
+            val at = found.hitPose
+            anchor = found.trackable.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz()))
+            capture.start()
+        } else if (capture.place(aim) == BoxCapture.Placed.TOO_SMALL) {
+            onTooSmall()
+        }
+        aim = null
+    }
+
+    fun undo() = onNextFrame {
+        capture.undo()
+        if (capture.step == BoxCapture.Step.FIRST) release()
+        aim = null
+    }
+
+    fun clear() = onNextFrame(::release)
+
+    private fun release() {
+        capture.reset()
+        anchor?.detach()
+        anchor = null
+        aim = null
+    }
+
+    override fun onTracking(frame: Frame, view: View): List<LineLabel> {
+        if (anchor?.trackingState == TrackingState.STOPPED) release()
+        updateAim(frame, view)
+        runActions()
+        if (aim == null) updateAim(frame, view)
+
+        val base = anchor?.pose
+        val edges = if (base == null) emptyList() else capture.edges(aim)
+        val labels = mutableListOf<LineLabel>()
+        if (base != null) {
+            for (edge in edges) {
+                val line = view.projector.line(base.apply(edge.from), base.apply(edge.to)) ?: continue
+                drawLine(line, if (edge.live) AMBER else GREEN)
+                if (edge.labelled) labels += LineLabel(line, edge.from.distanceTo(edge.to), edge.live)
+            }
+            drawPoint(view.projector, base.apply(BoxCapture.ORIGIN))
+        }
+        val aiming = if (base == null) hit != null else aim != null
+        if (capture.step != BoxCapture.Step.DONE) drawAim(aiming)
+
+        val live = edges.firstOrNull { it.live }
+        publish(BoxState(capture.step, aiming, live?.let { it.from.distanceTo(it.to) }, capture.size, Problem.NONE))
+        return labels
+    }
+
+    override fun onNotTracking(problem: Problem) =
+        publish(BoxState(step = capture.step, size = capture.size, problem = problem))
+
+    private fun updateAim(frame: Frame, view: View) {
+        val base = anchor?.pose
+        aim = if (base == null) null else capture.aim(view.center.from(base))
+        hit = if (base == null) findSurface(frame) else null
+    }
+
+    /**
+     * The nearest level surface under the centre: the one the object stands on,
+     * which may be a table or a truck bed rather than the lowest surface around.
+     */
+    private fun findSurface(frame: Frame): HitResult? {
+        val level = frame.hitTest(width / 2f, height / 2f).filter {
+            (it.trackable as? Plane)?.type == Plane.Type.HORIZONTAL_UPWARD_FACING
+        }
+        return level.firstOrNull { (it.trackable as Plane).isPoseInPolygon(it.hitPose) }
+            ?: level.firstOrNull { (it.trackable as Plane).isPoseInExtents(it.hitPose) }
+    }
+
+    private fun publish(state: BoxState) {
+        if (state == lastState) return
+        lastState = state
+        onState(state)
     }
 }
 ```
@@ -475,9 +611,7 @@ class RoomRenderer(
             aim = null
             floorHit = findFloor(view.center)
         } else {
-            val inverse = base.inverse()
-            val direction = inverse.rotateVector(view.center.direction.toArray())
-            aim = capture.aim(Ray(inverse.apply(view.center.origin), Vec3(direction[0], direction[1], direction[2])))
+            aim = capture.aim(view.center.from(base))
         }
     }
 
@@ -576,8 +710,6 @@ class RoomRenderer(
     }
 
     private fun Corner.up(y: Float) = Vec3(x, y, this.y)
-    private fun Vec3.toArray() = floatArrayOf(x, y, z)
-    private fun Pose.apply(p: Vec3) = transformPoint(p.toArray()).let { Vec3(it[0], it[1], it[2]) }
 
     private companion object {
         /** Ignores small stray surfaces, such as reflections below the floor. */
@@ -880,6 +1012,78 @@ class TapeActivity : ArActivity() {
 }
 ```
 
+### `android/app/src/main/java/app/camerameasure/BoxActivity.kt`
+
+```kotlin
+package app.camerameasure
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.core.view.isVisible
+
+/** Measures the width, height and depth of an object. */
+class BoxActivity : ArActivity() {
+    override val renderer by lazy {
+        BoxRenderer(
+            resources.displayMetrics.density,
+            onLabels = { runOnUiThread { showLabels(it) } },
+            onState = {
+                runOnUiThread {
+                    state = it
+                    showState()
+                }
+            },
+            onTooSmall = { runOnUiThread { Toast.makeText(this, R.string.reject_too_small, Toast.LENGTH_LONG).show() } },
+        )
+    }
+    internal var state = BoxState()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding.primary.setOnClickListener {
+            if (state.step == BoxCapture.Step.DONE) renderer.clear() else onAimTapped()
+        }
+        binding.secondary.setText(R.string.undo)
+        binding.secondary.setOnClickListener { renderer.undo() }
+        showState()
+    }
+
+    override fun onAimTapped() {
+        if (!state.aiming || state.step == BoxCapture.Step.DONE) return
+        tick()
+        renderer.place()
+    }
+
+    override fun showState() {
+        val size = state.size
+        binding.hint.setText(state.hint)
+        showReading(state.metres)
+        binding.readingRow.isVisible = size == null
+        binding.details.isVisible = size != null
+        if (size != null) {
+            binding.details.text = getString(
+                R.string.box_size,
+                unit.format(size.width),
+                unit.format(size.depth),
+                unit.format(size.height),
+                unit.formatCapacity(size.volume),
+            )
+        }
+        binding.secondary.isVisible = state.step != BoxCapture.Step.FIRST
+        binding.primary.isEnabled = state.aiming || state.step == BoxCapture.Step.DONE
+        binding.primary.setText(
+            when (state.step) {
+                BoxCapture.Step.FIRST -> R.string.set_corner
+                BoxCapture.Step.WIDTH -> R.string.set_width
+                BoxCapture.Step.HEIGHT -> R.string.set_height
+                BoxCapture.Step.DEPTH -> R.string.set_depth
+                BoxCapture.Step.DONE -> R.string.new_measurement
+            },
+        )
+    }
+}
+```
+
 ### `android/app/src/main/java/app/camerameasure/RoomActivity.kt`
 
 ```kotlin
@@ -1022,6 +1226,157 @@ class RoomActivity : ArActivity() {
                 }
             }
         }
+    }
+}
+```
+
+### `android/app/src/main/java/app/camerameasure/BoxCapture.kt`
+
+```kotlin
+package app.camerameasure
+
+import kotlin.math.abs
+
+/** The size of an object, in metres. */
+data class BoxSize(val width: Float, val depth: Float, val height: Float) {
+    val volume get() = width * depth * height
+}
+
+/**
+ * Measures an object from corners that can all be seen from the front: two at
+ * the foot of the front, then the top front edge, then the top back edge. The
+ * hidden back corner on the ground is never needed.
+ *
+ * The first corner is the origin, y is up and the object stands on y = 0.
+ */
+class BoxCapture {
+    enum class Step { FIRST, WIDTH, HEIGHT, DEPTH, DONE }
+    enum class Placed { YES, NOT_AIMED, TOO_SMALL }
+
+    var step = Step.FIRST
+        private set
+    private var second = ORIGIN
+    private var height = 0f
+
+    /** Signed, so the object can lie on either side of its front edge. */
+    private var depth = 0f
+
+    val width: Float get() = ORIGIN.distanceTo(second)
+    val size: BoxSize? get() = if (step == Step.DONE) BoxSize(width, abs(depth), height) else null
+
+    fun start() {
+        if (step == Step.FIRST) step = Step.WIDTH
+    }
+
+    /** What the current step would measure if the user tapped now. */
+    fun aim(ray: Ray): Vec3? = when (step) {
+        Step.WIDTH -> onLevel(ray, 0f)
+        Step.HEIGHT -> onFront(ray)
+        Step.DEPTH -> onLevel(ray, height)?.let { atDepth(depthOf(it)) }
+        Step.FIRST, Step.DONE -> null
+    }
+
+    fun place(aim: Vec3?): Placed {
+        if (aim == null) return Placed.NOT_AIMED
+        when (step) {
+            Step.WIDTH -> {
+                if (aim.distanceTo(ORIGIN) < MIN_SIZE) return Placed.TOO_SMALL
+                second = aim
+                step = Step.HEIGHT
+            }
+            Step.HEIGHT -> {
+                if (aim.y < MIN_SIZE) return Placed.TOO_SMALL
+                height = aim.y
+                step = Step.DEPTH
+            }
+            Step.DEPTH -> {
+                val value = depthOf(aim)
+                if (abs(value) < MIN_SIZE) return Placed.TOO_SMALL
+                depth = value
+                step = Step.DONE
+            }
+            Step.FIRST, Step.DONE -> return Placed.NOT_AIMED
+        }
+        return Placed.YES
+    }
+
+    /** Takes back the last corner. */
+    fun undo() {
+        step = when (step) {
+            Step.FIRST, Step.WIDTH -> Step.FIRST
+            Step.HEIGHT -> Step.WIDTH
+            Step.DEPTH -> Step.HEIGHT
+            Step.DONE -> Step.DEPTH
+        }
+    }
+
+    fun reset() {
+        step = Step.FIRST
+    }
+
+    /** An edge to draw. The live edge is the one being measured now. */
+    data class Edge(val from: Vec3, val to: Vec3, val live: Boolean, val labelled: Boolean)
+
+    fun edges(aim: Vec3?): List<Edge> {
+        val a = ORIGIN
+        val b = second
+        fun Vec3.up(by: Float) = copy(y = y + by)
+        fun fixed(from: Vec3, to: Vec3, labelled: Boolean = false) = Edge(from, to, false, labelled)
+        return when (step) {
+            Step.FIRST -> emptyList()
+            Step.WIDTH -> listOfNotNull(aim?.let { Edge(a, it, true, true) })
+            Step.HEIGHT -> listOf(fixed(a, b, true)) + if (aim == null) emptyList() else listOf(
+                Edge(aim.copy(y = 0f), aim, true, true),
+                fixed(a, a.up(aim.y)),
+                fixed(b, b.up(aim.y)),
+                fixed(a.up(aim.y), b.up(aim.y)),
+            )
+            Step.DEPTH, Step.DONE -> {
+                val top = height
+                val deep = if (step == Step.DONE) depth else aim?.let(::depthOf)
+                val front = listOf(
+                    fixed(a, b, true), fixed(a, a.up(top), true), fixed(b, b.up(top)), fixed(a.up(top), b.up(top)),
+                )
+                if (deep == null) return front
+                val c = back(b, deep)
+                val d = back(a, deep)
+                front + listOf(
+                    Edge(b.up(top), c.up(top), step == Step.DEPTH, true),
+                    fixed(a.up(top), d.up(top)), fixed(d.up(top), c.up(top)),
+                    fixed(a, d), fixed(b, c), fixed(d, c), fixed(c, c.up(top)), fixed(d, d.up(top)),
+                )
+            }
+        }
+    }
+
+    /** At right angles to the front edge, along the ground. */
+    private val inward: Vec3 get() = Vec3(-second.z / width, 0f, second.x / width)
+
+    private fun depthOf(p: Vec3) = p.x * inward.x + p.z * inward.z
+    private fun back(p: Vec3, by: Float) = Vec3(p.x + inward.x * by, p.y, p.z + inward.z * by)
+    private fun atDepth(by: Float) = back(Vec3(second.x / 2, height, second.z / 2), by)
+
+    private fun onLevel(ray: Ray, level: Float): Vec3? {
+        // Nearly level aim would land far away and swing wildly.
+        if (ray.direction.y > -0.05f || ray.origin.y <= level) return null
+        val t = (level - ray.origin.y) / ray.direction.y
+        return if (t > MAX_REACH) null else ray.at(t).copy(y = level)
+    }
+
+    private fun onFront(ray: Ray): Vec3? {
+        val facing = ray.direction.x * inward.x + ray.direction.z * inward.z
+        if (abs(facing) < 0.05f) return null
+        val t = -depthOf(ray.origin) / facing
+        if (t <= 0f || t > MAX_REACH) return null
+        val hit = ray.at(t)
+        val along = ((hit.x * second.x + hit.z * second.z) / width / width).coerceIn(0f, 1f)
+        return Vec3(second.x * along, hit.y.coerceAtLeast(0f), second.z * along)
+    }
+
+    companion object {
+        val ORIGIN = Vec3(0f, 0f, 0f)
+        const val MIN_SIZE = 0.01f
+        const val MAX_REACH = 10f
     }
 }
 ```
