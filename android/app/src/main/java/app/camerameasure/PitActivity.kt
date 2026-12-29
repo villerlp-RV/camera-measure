@@ -1,9 +1,10 @@
 package app.camerameasure
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.core.view.isVisible
 
-/** Measures how deep a pit, trench or hole is. */
+/** Measures the length, width, depth and volume of a pit, trench or hole. */
 class PitActivity : ArActivity() {
     override val renderer by lazy {
         PitRenderer(
@@ -15,34 +16,57 @@ class PitActivity : ArActivity() {
                     showState()
                 }
             },
+            onTooSmall = { runOnUiThread { Toast.makeText(this, R.string.reject_too_small, Toast.LENGTH_LONG).show() } },
         )
     }
     internal var state = PitState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding.primary.setOnClickListener { if (state.done) renderer.clear() else onAimTapped() }
+        binding.primary.setOnClickListener {
+            if (state.step == PitCapture.Step.DONE) renderer.clear() else onAimTapped()
+        }
         binding.secondary.setText(R.string.undo)
         binding.secondary.setOnClickListener { renderer.undo() }
+        binding.extra.setText(R.string.depth_only)
+        binding.extra.setOnClickListener { renderer.depthOnly() }
         showState()
     }
 
     override fun onAimTapped() {
-        if (!state.aiming || state.done) return
+        if (!state.aiming || state.step == PitCapture.Step.DONE) return
         tick()
         renderer.place()
     }
 
     override fun showState() {
+        val length = state.size?.length
+        val width = state.size?.width
+        val volume = state.size?.volume
+        val full = length != null && width != null && volume != null
         binding.hint.setText(state.hint)
         showReading(state.metres)
-        binding.secondary.isVisible = state.placed > 0
-        binding.primary.isEnabled = state.done || state.aiming
+        binding.readingRow.isVisible = !full
+        binding.details.isVisible = full
+        if (length != null && width != null && volume != null) {
+            binding.details.text = getString(
+                R.string.pit_size,
+                unit.format(length),
+                unit.format(width),
+                unit.format(state.size?.depth ?: 0f),
+                unit.formatDigVolume(volume),
+            )
+        }
+        binding.secondary.isVisible = state.step != PitCapture.Step.CORNER
+        binding.extra.isVisible = state.step == PitCapture.Step.LENGTH
+        binding.primary.isEnabled = state.aiming || state.step == PitCapture.Step.DONE
         binding.primary.setText(
-            when (state.placed) {
-                0 -> R.string.set_ground
-                1 -> R.string.set_depth
-                else -> R.string.new_measurement
+            when (state.step) {
+                PitCapture.Step.CORNER -> R.string.set_corner
+                PitCapture.Step.LENGTH -> R.string.set_length
+                PitCapture.Step.WIDTH -> R.string.set_width
+                PitCapture.Step.BOTTOM -> R.string.set_depth
+                PitCapture.Step.DONE -> R.string.new_measurement
             },
         )
     }

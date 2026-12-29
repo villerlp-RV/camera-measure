@@ -5,93 +5,119 @@ import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.HitResult
 import com.google.ar.core.Plane
+import com.google.ar.core.Pose
 import com.google.ar.core.TrackingState
 
 data class PitState(
-    val placed: Int = 0,
+    val step: PitCapture.Step = PitCapture.Step.CORNER,
     val aiming: Boolean = false,
     val metres: Float? = null,
+    val size: PitSize? = null,
     val problem: Problem = Problem.STARTING,
 ) {
-    val done get() = placed == 2
-
     val hint: Int
         get() = when {
             problem != Problem.NONE -> problem.hint
-            done -> R.string.pit_done
-            placed == 1 -> if (aiming) R.string.pit_bottom else R.string.pit_find_bottom
-            else -> if (aiming) R.string.pit_ground else R.string.pit_find_ground
+            step == PitCapture.Step.DONE -> if (size?.volume != null) R.string.pit_size_done else R.string.pit_done
+            step == PitCapture.Step.BOTTOM -> if (aiming) R.string.pit_bottom else R.string.pit_find_bottom
+            step == PitCapture.Step.CORNER -> if (aiming) R.string.pit_ground else R.string.pit_find_ground
+            !aiming -> R.string.pit_aim_lower
+            step == PitCapture.Step.LENGTH -> R.string.pit_length
+            else -> R.string.pit_width
         }
 }
 
-/** Measures straight down from the ground beside a pit to a spot at the bottom. */
+/** Measures a pit's rim at ground level, then straight down to the bottom. */
 class PitRenderer(
     density: Float,
     onLabels: (List<LineLabel>) -> Unit,
     private val onState: (PitState) -> Unit,
+    private val onTooSmall: () -> Unit,
 ) : ArRenderer(density, onLabels) {
 
+    private val capture = PitCapture()
     private var ground: Anchor? = null
-    private var bottom: Anchor? = null
-    private var hit: HitResult? = null
+    private var groundHit: HitResult? = null
+    private var aim: Vec3? = null
     private var lastState: PitState? = null
 
     fun place() = onNextFrame {
-        val found = hit ?: return@onNextFrame
-        if (ground == null) ground = found.createAnchor() else if (bottom == null) bottom = found.createAnchor()
-        hit = null
+        if (ground == null) {
+            val found = groundHit ?: return@onNextFrame
+            // Level with the world, whichever way the surface was detected.
+            val at = found.hitPose
+            ground = session?.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz())) ?: return@onNextFrame
+            capture.start()
+        } else if (capture.place(aim) == PitCapture.Placed.TOO_SMALL) {
+            onTooSmall()
+        }
+        aim = null
+    }
+
+    fun depthOnly() = onNextFrame {
+        capture.depthOnly()
+        aim = null
     }
 
     fun undo() = onNextFrame {
-        if (bottom != null) {
-            bottom?.detach()
-            bottom = null
-        } else {
-            clearAnchors()
-        }
-        hit = null
+        capture.undo()
+        if (capture.step == PitCapture.Step.CORNER) release()
+        aim = null
     }
 
-    fun clear() = onNextFrame(::clearAnchors)
+    fun clear() = onNextFrame(::release)
+
+    private fun release() {
+        capture.reset()
+        ground?.detach()
+        ground = null
+        aim = null
+    }
 
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
-        if (ground?.trackingState == TrackingState.STOPPED || bottom?.trackingState == TrackingState.STOPPED) clearAnchors()
-        hit = find(frame)
+        if (ground?.trackingState == TrackingState.STOPPED) release()
+        updateAim(frame, view)
         runActions()
-        if (hit == null) hit = find(frame)
+        if (aim == null) updateAim(frame, view)
 
-        val edge = ground?.pose?.position()
-        val low = bottom?.pose?.position() ?: hit?.hitPose?.position().takeIf { edge != null }
+        val base = ground?.pose
+        val edges = if (base == null) emptyList() else capture.edges(aim)
         val labels = mutableListOf<LineLabel>()
-        var depth: Float? = null
-        if (edge != null && low != null) {
-            // Straight down, however far across the pit the bottom spot is.
-            val above = low.copy(y = edge.y)
-            depth = edge.y - low.y
-            drawLine(view.projector.line(edge, above), WHITE, 2f)
-            view.projector.line(above, low)?.let {
-                drawLine(it, if (bottom == null) AMBER else GREEN)
-                labels += LineLabel(it, depth, true)
+        if (base != null) {
+            for (edge in edges) {
+                val line = view.projector.line(base.apply(edge.from), base.apply(edge.to)) ?: continue
+                drawLine(line, if (edge.live) AMBER else GREEN)
+                if (edge.labelled) labels += LineLabel(line, edge.from.distanceTo(edge.to), edge.live)
             }
+            drawPoint(view.projector, base.apply(ORIGIN))
         }
-        edge?.let { drawPoint(view.projector, it) }
-        bottom?.let { drawPoint(view.projector, it.pose.position()) }
+        val aiming = if (base == null) groundHit != null else aim != null
+        if (capture.step != PitCapture.Step.DONE) drawAim(aiming)
 
-        val placed = if (bottom != null) 2 else if (ground != null) 1 else 0
-        if (placed < 2) drawAim(hit != null)
-        publish(PitState(placed, hit != null, depth, Problem.NONE))
+        val size = capture.size
+        val metres = size?.depth ?: edges.firstOrNull { it.live }?.let { it.from.distanceTo(it.to) }
+        publish(PitState(capture.step, aiming, metres, size, Problem.NONE))
         return labels
     }
 
     override fun onNotTracking(problem: Problem) =
-        publish(PitState(placed = if (bottom != null) 2 else if (ground != null) 1 else 0, problem = problem))
+        publish(PitState(step = capture.step, metres = capture.size?.depth, size = capture.size, problem = problem))
 
-    private fun find(frame: Frame): HitResult? {
-        val level = ground?.pose?.ty() ?: return findSurface(frame)
-        if (bottom != null) return null
+    private fun updateAim(frame: Frame, view: View) {
+        val base = ground?.pose
+        groundHit = if (base == null) findSurface(frame) else null
+        aim = if (base == null) {
+            null
+        } else {
+            val seen = if (capture.step == PitCapture.Step.BOTTOM) findBottom(frame, base) else null
+            capture.aim(view.center.from(base), seen)
+        }
+    }
+
+    private fun findBottom(frame: Frame, base: Pose): Vec3? {
         val hits = surfaces(frame)
-        return Pit.bottom(
-            level,
+        val index = Pit.bottom(
+            base.ty(),
             hits.map {
                 val source = when (it.trackable) {
                     is DepthPoint -> Pit.Source.DEPTH
@@ -100,14 +126,8 @@ class PitRenderer(
                 }
                 Pit.Candidate(source, it.hitPose.ty(), it.distance)
             },
-        )?.let(hits::get)
-    }
-
-    private fun clearAnchors() {
-        ground?.detach()
-        bottom?.detach()
-        ground = null
-        bottom = null
+        ) ?: return null
+        return base.inverse().apply(hits[index].hitPose.position())
     }
 
     private fun publish(state: PitState) {

@@ -6,7 +6,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 
 - **Measure a length.** Point 1 locks to the real spot. A green line follows from it to the centre of the camera view, with the live distance just above the line. A second tap sets point 2.
 - **Measure an object.** Four taps give the width, height and depth of a box, cooler or piece of furniture: two bottom front corners, the top front edge, then the top back edge. All of them can be seen from the front.
-- **Measure a pit.** Tap the ground beside a pit, trench or hole, then a spot at the bottom. The depth is straight down between the two levels, however far apart the spots are.
+- **Measure a pit.** Mark two corners along one edge of a pit, trench or hole, then the opposite edge, then a spot at the bottom. The app gives length, width, depth and volume. **Depth only** skips the length and width. Volume assumes a rectangle with straight sides and a flat bottom, and is shown in cubic metres, or in cubic feet and cubic yards.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it), then add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
 - Rooms are saved on the phone. A plan can be shared as a PDF or a picture.
 - Units: cm, mm, m, in, ft.
@@ -19,7 +19,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 
 - `ArActivity` handles camera permission, installing ARCore, the session and the labels. `TapeActivity`, `BoxActivity`, `PitActivity` and `RoomActivity` build on it.
 - `ArRenderer` draws the camera image and runs once per frame on the GL thread. `TapeRenderer`, `BoxRenderer`, `PitRenderer` and `RoomRenderer` build on it.
-- `RoomCapture` (in `Room.kt`), `BoxCapture` and `Pit` hold the room, object and pit logic with no Android or AR code, so they can be tested.
+- `RoomCapture` (in `Room.kt`), `BoxCapture` and `PitCapture` (in `Pit.kt`) hold the room, object and pit logic with no Android or AR code, so they can be tested.
 - `PlanDrawing.kt` draws the plan and 3D view for both the screen and the shared sheet.
 
 ## Rules
@@ -29,7 +29,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 3. ARCore objects may only be used on the GL thread. Queue taps with `onNextFrame`.
 4. Show no reading and place no point while tracking is lost.
 5. Room corners always land on the floor, so room mode cannot measure an object. Objects use the nearest level surface, which may be a table or truck bed. Room corners use the lowest floor surface extended to the walls, because ARCore's floor outline usually stops short of them.
-6. ARCore often stretches the ground surface across a hole. `Pit.bottom` skips that false ground, and trusts measured depth when the phone has it.
+6. ARCore often stretches the ground surface across a hole. `Pit.bottom` skips that false ground, and trusts measured depth when the phone has it. The rim corners use ground level itself, as the far side of a hole often has no surface to hit.
 7. A room's shape uses metres: x to the right and y down on the plan, seen from above.
 8. Text the user sees goes in `strings.xml`.
 9. Give complete files, not fragments.
@@ -40,11 +40,11 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object mode (version 1.1) and pit mode (version 1.2) have not been confirmed on a phone.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has **not** been checked against a tape measure, and object mode (version 1.1) and pit mode (versions 1.2 and 1.3) have not been confirmed on a phone.
 
 ## Not built yet
 
-Saving objects and pits, pit length, width and volume, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
+Saving objects and pits, pits with sloped sides or odd shapes, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
 
 ## Main files
 
@@ -460,7 +460,7 @@ class BoxRenderer(
                 drawLine(line, if (edge.live) AMBER else GREEN)
                 if (edge.labelled) labels += LineLabel(line, edge.from.distanceTo(edge.to), edge.live)
             }
-            drawPoint(view.projector, base.apply(BoxCapture.ORIGIN))
+            drawPoint(view.projector, base.apply(ORIGIN))
         }
         val aiming = if (base == null) hit != null else aim != null
         if (capture.step != BoxCapture.Step.DONE) drawAim(aiming)
@@ -509,93 +509,119 @@ import com.google.ar.core.DepthPoint
 import com.google.ar.core.Frame
 import com.google.ar.core.HitResult
 import com.google.ar.core.Plane
+import com.google.ar.core.Pose
 import com.google.ar.core.TrackingState
 
 data class PitState(
-    val placed: Int = 0,
+    val step: PitCapture.Step = PitCapture.Step.CORNER,
     val aiming: Boolean = false,
     val metres: Float? = null,
+    val size: PitSize? = null,
     val problem: Problem = Problem.STARTING,
 ) {
-    val done get() = placed == 2
-
     val hint: Int
         get() = when {
             problem != Problem.NONE -> problem.hint
-            done -> R.string.pit_done
-            placed == 1 -> if (aiming) R.string.pit_bottom else R.string.pit_find_bottom
-            else -> if (aiming) R.string.pit_ground else R.string.pit_find_ground
+            step == PitCapture.Step.DONE -> if (size?.volume != null) R.string.pit_size_done else R.string.pit_done
+            step == PitCapture.Step.BOTTOM -> if (aiming) R.string.pit_bottom else R.string.pit_find_bottom
+            step == PitCapture.Step.CORNER -> if (aiming) R.string.pit_ground else R.string.pit_find_ground
+            !aiming -> R.string.pit_aim_lower
+            step == PitCapture.Step.LENGTH -> R.string.pit_length
+            else -> R.string.pit_width
         }
 }
 
-/** Measures straight down from the ground beside a pit to a spot at the bottom. */
+/** Measures a pit's rim at ground level, then straight down to the bottom. */
 class PitRenderer(
     density: Float,
     onLabels: (List<LineLabel>) -> Unit,
     private val onState: (PitState) -> Unit,
+    private val onTooSmall: () -> Unit,
 ) : ArRenderer(density, onLabels) {
 
+    private val capture = PitCapture()
     private var ground: Anchor? = null
-    private var bottom: Anchor? = null
-    private var hit: HitResult? = null
+    private var groundHit: HitResult? = null
+    private var aim: Vec3? = null
     private var lastState: PitState? = null
 
     fun place() = onNextFrame {
-        val found = hit ?: return@onNextFrame
-        if (ground == null) ground = found.createAnchor() else if (bottom == null) bottom = found.createAnchor()
-        hit = null
+        if (ground == null) {
+            val found = groundHit ?: return@onNextFrame
+            // Level with the world, whichever way the surface was detected.
+            val at = found.hitPose
+            ground = session?.createAnchor(Pose.makeTranslation(at.tx(), at.ty(), at.tz())) ?: return@onNextFrame
+            capture.start()
+        } else if (capture.place(aim) == PitCapture.Placed.TOO_SMALL) {
+            onTooSmall()
+        }
+        aim = null
+    }
+
+    fun depthOnly() = onNextFrame {
+        capture.depthOnly()
+        aim = null
     }
 
     fun undo() = onNextFrame {
-        if (bottom != null) {
-            bottom?.detach()
-            bottom = null
-        } else {
-            clearAnchors()
-        }
-        hit = null
+        capture.undo()
+        if (capture.step == PitCapture.Step.CORNER) release()
+        aim = null
     }
 
-    fun clear() = onNextFrame(::clearAnchors)
+    fun clear() = onNextFrame(::release)
+
+    private fun release() {
+        capture.reset()
+        ground?.detach()
+        ground = null
+        aim = null
+    }
 
     override fun onTracking(frame: Frame, view: View): List<LineLabel> {
-        if (ground?.trackingState == TrackingState.STOPPED || bottom?.trackingState == TrackingState.STOPPED) clearAnchors()
-        hit = find(frame)
+        if (ground?.trackingState == TrackingState.STOPPED) release()
+        updateAim(frame, view)
         runActions()
-        if (hit == null) hit = find(frame)
+        if (aim == null) updateAim(frame, view)
 
-        val edge = ground?.pose?.position()
-        val low = bottom?.pose?.position() ?: hit?.hitPose?.position().takeIf { edge != null }
+        val base = ground?.pose
+        val edges = if (base == null) emptyList() else capture.edges(aim)
         val labels = mutableListOf<LineLabel>()
-        var depth: Float? = null
-        if (edge != null && low != null) {
-            // Straight down, however far across the pit the bottom spot is.
-            val above = low.copy(y = edge.y)
-            depth = edge.y - low.y
-            drawLine(view.projector.line(edge, above), WHITE, 2f)
-            view.projector.line(above, low)?.let {
-                drawLine(it, if (bottom == null) AMBER else GREEN)
-                labels += LineLabel(it, depth, true)
+        if (base != null) {
+            for (edge in edges) {
+                val line = view.projector.line(base.apply(edge.from), base.apply(edge.to)) ?: continue
+                drawLine(line, if (edge.live) AMBER else GREEN)
+                if (edge.labelled) labels += LineLabel(line, edge.from.distanceTo(edge.to), edge.live)
             }
+            drawPoint(view.projector, base.apply(ORIGIN))
         }
-        edge?.let { drawPoint(view.projector, it) }
-        bottom?.let { drawPoint(view.projector, it.pose.position()) }
+        val aiming = if (base == null) groundHit != null else aim != null
+        if (capture.step != PitCapture.Step.DONE) drawAim(aiming)
 
-        val placed = if (bottom != null) 2 else if (ground != null) 1 else 0
-        if (placed < 2) drawAim(hit != null)
-        publish(PitState(placed, hit != null, depth, Problem.NONE))
+        val size = capture.size
+        val metres = size?.depth ?: edges.firstOrNull { it.live }?.let { it.from.distanceTo(it.to) }
+        publish(PitState(capture.step, aiming, metres, size, Problem.NONE))
         return labels
     }
 
     override fun onNotTracking(problem: Problem) =
-        publish(PitState(placed = if (bottom != null) 2 else if (ground != null) 1 else 0, problem = problem))
+        publish(PitState(step = capture.step, metres = capture.size?.depth, size = capture.size, problem = problem))
 
-    private fun find(frame: Frame): HitResult? {
-        val level = ground?.pose?.ty() ?: return findSurface(frame)
-        if (bottom != null) return null
+    private fun updateAim(frame: Frame, view: View) {
+        val base = ground?.pose
+        groundHit = if (base == null) findSurface(frame) else null
+        aim = if (base == null) {
+            null
+        } else {
+            val seen = if (capture.step == PitCapture.Step.BOTTOM) findBottom(frame, base) else null
+            capture.aim(view.center.from(base), seen)
+        }
+    }
+
+    private fun findBottom(frame: Frame, base: Pose): Vec3? {
         val hits = surfaces(frame)
-        return Pit.bottom(
-            level,
+        val index = Pit.bottom(
+            base.ty(),
             hits.map {
                 val source = when (it.trackable) {
                     is DepthPoint -> Pit.Source.DEPTH
@@ -604,14 +630,8 @@ class PitRenderer(
                 }
                 Pit.Candidate(source, it.hitPose.ty(), it.distance)
             },
-        )?.let(hits::get)
-    }
-
-    private fun clearAnchors() {
-        ground?.detach()
-        bottom?.detach()
-        ground = null
-        bottom = null
+        ) ?: return null
+        return base.inverse().apply(hits[index].hitPose.position())
     }
 
     private fun publish(state: PitState) {
@@ -1216,9 +1236,10 @@ class BoxActivity : ArActivity() {
 package app.camerameasure
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.core.view.isVisible
 
-/** Measures how deep a pit, trench or hole is. */
+/** Measures the length, width, depth and volume of a pit, trench or hole. */
 class PitActivity : ArActivity() {
     override val renderer by lazy {
         PitRenderer(
@@ -1230,34 +1251,57 @@ class PitActivity : ArActivity() {
                     showState()
                 }
             },
+            onTooSmall = { runOnUiThread { Toast.makeText(this, R.string.reject_too_small, Toast.LENGTH_LONG).show() } },
         )
     }
     internal var state = PitState()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding.primary.setOnClickListener { if (state.done) renderer.clear() else onAimTapped() }
+        binding.primary.setOnClickListener {
+            if (state.step == PitCapture.Step.DONE) renderer.clear() else onAimTapped()
+        }
         binding.secondary.setText(R.string.undo)
         binding.secondary.setOnClickListener { renderer.undo() }
+        binding.extra.setText(R.string.depth_only)
+        binding.extra.setOnClickListener { renderer.depthOnly() }
         showState()
     }
 
     override fun onAimTapped() {
-        if (!state.aiming || state.done) return
+        if (!state.aiming || state.step == PitCapture.Step.DONE) return
         tick()
         renderer.place()
     }
 
     override fun showState() {
+        val length = state.size?.length
+        val width = state.size?.width
+        val volume = state.size?.volume
+        val full = length != null && width != null && volume != null
         binding.hint.setText(state.hint)
         showReading(state.metres)
-        binding.secondary.isVisible = state.placed > 0
-        binding.primary.isEnabled = state.done || state.aiming
+        binding.readingRow.isVisible = !full
+        binding.details.isVisible = full
+        if (length != null && width != null && volume != null) {
+            binding.details.text = getString(
+                R.string.pit_size,
+                unit.format(length),
+                unit.format(width),
+                unit.format(state.size?.depth ?: 0f),
+                unit.formatDigVolume(volume),
+            )
+        }
+        binding.secondary.isVisible = state.step != PitCapture.Step.CORNER
+        binding.extra.isVisible = state.step == PitCapture.Step.LENGTH
+        binding.primary.isEnabled = state.aiming || state.step == PitCapture.Step.DONE
         binding.primary.setText(
-            when (state.placed) {
-                0 -> R.string.set_ground
-                1 -> R.string.set_depth
-                else -> R.string.new_measurement
+            when (state.step) {
+                PitCapture.Step.CORNER -> R.string.set_corner
+                PitCapture.Step.LENGTH -> R.string.set_length
+                PitCapture.Step.WIDTH -> R.string.set_width
+                PitCapture.Step.BOTTOM -> R.string.set_depth
+                PitCapture.Step.DONE -> R.string.new_measurement
             },
         )
     }
@@ -1435,13 +1479,13 @@ class BoxCapture {
 
     var step = Step.FIRST
         private set
-    private var second = ORIGIN
+    private var front = Baseline(Vec3(1f, 0f, 0f))
     private var height = 0f
 
     /** Signed, so the object can lie on either side of its front edge. */
     private var depth = 0f
 
-    val width: Float get() = ORIGIN.distanceTo(second)
+    val width: Float get() = front.length
     val size: BoxSize? get() = if (step == Step.DONE) BoxSize(width, abs(depth), height) else null
 
     fun start() {
@@ -1450,9 +1494,9 @@ class BoxCapture {
 
     /** What the current step would measure if the user tapped now. */
     fun aim(ray: Ray): Vec3? = when (step) {
-        Step.WIDTH -> onLevel(ray, 0f)
+        Step.WIDTH -> ray.onLevel(0f, MAX_REACH)
         Step.HEIGHT -> onFront(ray)
-        Step.DEPTH -> onLevel(ray, height)?.let { atDepth(depthOf(it)) }
+        Step.DEPTH -> ray.onLevel(height, MAX_REACH)?.let { front.moved(topCentre, front.offsetOf(it)) }
         Step.FIRST, Step.DONE -> null
     }
 
@@ -1461,7 +1505,7 @@ class BoxCapture {
         when (step) {
             Step.WIDTH -> {
                 if (aim.distanceTo(ORIGIN) < MIN_SIZE) return Placed.TOO_SMALL
-                second = aim
+                front = Baseline(aim)
                 step = Step.HEIGHT
             }
             Step.HEIGHT -> {
@@ -1470,7 +1514,7 @@ class BoxCapture {
                 step = Step.DEPTH
             }
             Step.DEPTH -> {
-                val value = depthOf(aim)
+                val value = front.offsetOf(aim)
                 if (abs(value) < MIN_SIZE) return Placed.TOO_SMALL
                 depth = value
                 step = Step.DONE
@@ -1494,12 +1538,9 @@ class BoxCapture {
         step = Step.FIRST
     }
 
-    /** An edge to draw. The live edge is the one being measured now. */
-    data class Edge(val from: Vec3, val to: Vec3, val live: Boolean, val labelled: Boolean)
-
     fun edges(aim: Vec3?): List<Edge> {
         val a = ORIGIN
-        val b = second
+        val b = front.end
         fun Vec3.up(by: Float) = copy(y = y + by)
         fun fixed(from: Vec3, to: Vec3, labelled: Boolean = false) = Edge(from, to, false, labelled)
         return when (step) {
@@ -1513,14 +1554,14 @@ class BoxCapture {
             )
             Step.DEPTH, Step.DONE -> {
                 val top = height
-                val deep = if (step == Step.DONE) depth else aim?.let(::depthOf)
-                val front = listOf(
+                val deep = if (step == Step.DONE) depth else aim?.let(front::offsetOf)
+                val face = listOf(
                     fixed(a, b, true), fixed(a, a.up(top), true), fixed(b, b.up(top)), fixed(a.up(top), b.up(top)),
                 )
-                if (deep == null) return front
-                val c = back(b, deep)
-                val d = back(a, deep)
-                front + listOf(
+                if (deep == null) return face
+                val c = front.moved(b, deep)
+                val d = front.moved(a, deep)
+                face + listOf(
                     Edge(b.up(top), c.up(top), step == Step.DEPTH, true),
                     fixed(a.up(top), d.up(top)), fixed(d.up(top), c.up(top)),
                     fixed(a, d), fixed(b, c), fixed(d, c), fixed(c, c.up(top)), fixed(d, d.up(top)),
@@ -1529,32 +1570,20 @@ class BoxCapture {
         }
     }
 
-    /** At right angles to the front edge, along the ground. */
-    private val inward: Vec3 get() = Vec3(-second.z / width, 0f, second.x / width)
-
-    private fun depthOf(p: Vec3) = p.x * inward.x + p.z * inward.z
-    private fun back(p: Vec3, by: Float) = Vec3(p.x + inward.x * by, p.y, p.z + inward.z * by)
-    private fun atDepth(by: Float) = back(Vec3(second.x / 2, height, second.z / 2), by)
-
-    private fun onLevel(ray: Ray, level: Float): Vec3? {
-        // Nearly level aim would land far away and swing wildly.
-        if (ray.direction.y > -0.05f || ray.origin.y <= level) return null
-        val t = (level - ray.origin.y) / ray.direction.y
-        return if (t > MAX_REACH) null else ray.at(t).copy(y = level)
-    }
+    private val topCentre get() = Vec3(front.end.x / 2, height, front.end.z / 2)
 
     private fun onFront(ray: Ray): Vec3? {
-        val facing = ray.direction.x * inward.x + ray.direction.z * inward.z
+        val facing = front.offsetOf(ray.direction)
         if (abs(facing) < 0.05f) return null
-        val t = -depthOf(ray.origin) / facing
+        val t = -front.offsetOf(ray.origin) / facing
         if (t <= 0f || t > MAX_REACH) return null
         val hit = ray.at(t)
-        val along = ((hit.x * second.x + hit.z * second.z) / width / width).coerceIn(0f, 1f)
-        return Vec3(second.x * along, hit.y.coerceAtLeast(0f), second.z * along)
+        val end = front.end
+        val along = ((hit.x * end.x + hit.z * end.z) / width / width).coerceIn(0f, 1f)
+        return Vec3(end.x * along, hit.y.coerceAtLeast(0f), end.z * along)
     }
 
     companion object {
-        val ORIGIN = Vec3(0f, 0f, 0f)
         const val MIN_SIZE = 0.01f
         const val MAX_REACH = 10f
     }
@@ -1597,6 +1626,143 @@ object Pit {
             return if (flat >= 0) flat else seen
         }
         return candidates.indices.filter { candidates[it].isBelow() }.minByOrNull { candidates[it].distance }
+    }
+}
+
+/** A pit's size in metres. [length] and [width] are null when only the depth was measured. */
+data class PitSize(val length: Float?, val width: Float?, val depth: Float) {
+    /** Assumes straight sides and a flat bottom. */
+    val volume: Float? get() = if (length != null && width != null) length * width * depth else null
+}
+
+/**
+ * Measures a pit from its rim: two corners along one edge, the opposite edge,
+ * then a spot at the bottom. The rim steps use ground level, not a surface the
+ * phone has found, as the far side of a hole often has none.
+ *
+ * The first corner is the origin, y is up and the ground is y = 0.
+ */
+class PitCapture {
+    enum class Step { CORNER, LENGTH, WIDTH, BOTTOM, DONE }
+    enum class Placed { YES, NOT_AIMED, TOO_SMALL }
+
+    var step = Step.CORNER
+        private set
+    private var edge: Baseline? = null
+    private var across = 0f
+    private var bottom = ORIGIN
+
+    val size: PitSize?
+        get() {
+            if (step != Step.DONE) return null
+            val sides = edge?.let { listOf(it.length, kotlin.math.abs(across)) }
+            // Whichever edge came first, the longer side is the length.
+            return PitSize(sides?.max(), sides?.min(), -bottom.y)
+        }
+
+    fun start() {
+        if (step == Step.CORNER) step = Step.LENGTH
+    }
+
+    /** Skips the length and width. */
+    fun depthOnly() {
+        if (step == Step.LENGTH) {
+            edge = null
+            step = Step.BOTTOM
+        }
+    }
+
+    /** What the current step would measure. [seen] is the bottom surface under the centre, if any. */
+    fun aim(ray: Ray, seen: Vec3?): Vec3? = when (step) {
+        Step.LENGTH -> ray.onLevel(0f, MAX_REACH)
+        Step.WIDTH -> edge?.let { edge ->
+            val middle = Vec3(edge.end.x / 2, 0f, edge.end.z / 2)
+            ray.onLevel(0f, MAX_REACH)?.let { edge.moved(middle, edge.offsetOf(it)) }
+        }
+        Step.BOTTOM -> seen
+        Step.CORNER, Step.DONE -> null
+    }
+
+    fun place(aim: Vec3?): Placed {
+        if (aim == null) return Placed.NOT_AIMED
+        when (step) {
+            Step.LENGTH -> {
+                if (aim.distanceTo(ORIGIN) < MIN_SIDE) return Placed.TOO_SMALL
+                edge = Baseline(aim)
+                step = Step.WIDTH
+            }
+            Step.WIDTH -> {
+                val value = edge?.offsetOf(aim) ?: return Placed.NOT_AIMED
+                if (kotlin.math.abs(value) < MIN_SIDE) return Placed.TOO_SMALL
+                across = value
+                step = Step.BOTTOM
+            }
+            Step.BOTTOM -> {
+                if (-aim.y < Pit.MIN_DEPTH) return Placed.TOO_SMALL
+                bottom = aim
+                step = Step.DONE
+            }
+            Step.CORNER, Step.DONE -> return Placed.NOT_AIMED
+        }
+        return Placed.YES
+    }
+
+    /** Takes back the last tap. */
+    fun undo() {
+        step = when (step) {
+            Step.CORNER, Step.LENGTH -> Step.CORNER
+            Step.WIDTH -> Step.LENGTH
+            Step.BOTTOM -> if (edge == null) Step.LENGTH else Step.WIDTH
+            Step.DONE -> Step.BOTTOM
+        }
+    }
+
+    fun reset() {
+        step = Step.CORNER
+        edge = null
+    }
+
+    fun edges(aim: Vec3?): List<Edge> = when (step) {
+        Step.CORNER -> emptyList()
+        Step.LENGTH -> listOfNotNull(aim?.let { Edge(ORIGIN, it, live = true, labelled = true) })
+        Step.WIDTH -> edge?.let { edge ->
+            val side = Edge(ORIGIN, edge.end, labelled = true)
+            if (aim == null) listOf(side) else rim(edge, edge.offsetOf(aim), live = true)
+        }.orEmpty()
+        Step.BOTTOM -> rim() + aim?.let { down(it, live = true) }.orEmpty()
+        Step.DONE -> rim() + down(bottom, live = false) + sides()
+    }
+
+    private fun rim() = edge?.let { rim(it, across, live = false) }.orEmpty()
+
+    private fun rim(edge: Baseline, by: Float, live: Boolean): List<Edge> {
+        val c = edge.moved(edge.end, by)
+        val d = edge.moved(ORIGIN, by)
+        return listOf(
+            Edge(ORIGIN, edge.end, labelled = true),
+            Edge(edge.end, c, live, labelled = true),
+            Edge(c, d),
+            Edge(d, ORIGIN),
+        )
+    }
+
+    /** Straight down to [low], however far across the pit it is. */
+    private fun down(low: Vec3, live: Boolean): List<Edge> {
+        val above = low.copy(y = 0f)
+        val drop = Edge(above, low, live, labelled = true)
+        return if (edge == null) listOf(Edge(ORIGIN, above), drop) else listOf(drop)
+    }
+
+    private fun sides(): List<Edge> {
+        val edge = edge ?: return emptyList()
+        val top = listOf(ORIGIN, edge.end, edge.moved(edge.end, across), edge.moved(ORIGIN, across))
+        val floor = top.map { it.copy(y = bottom.y) }
+        return top.indices.flatMap { listOf(Edge(top[it], floor[it]), Edge(floor[it], floor[(it + 1) % 4])) }
+    }
+
+    companion object {
+        const val MIN_SIDE = 0.03f
+        const val MAX_REACH = 15f
     }
 }
 ```
@@ -1732,11 +1898,6 @@ object Polygon {
 
     private fun cross(a: Corner, b: Corner, c: Corner, d: Corner) =
         side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
-}
-
-/** A line of sight in room coordinates: y is up and the floor is y = 0. */
-data class Ray(val origin: Vec3, val direction: Vec3) {
-    fun at(t: Float) = Vec3(origin.x + direction.x * t, origin.y + direction.y * t, origin.z + direction.z * t)
 }
 
 /**
@@ -1930,6 +2091,37 @@ data class Vec3(val x: Float, val y: Float, val z: Float) {
     }
 }
 
+/** A line of sight in room coordinates: y is up and the floor is y = 0. */
+data class Ray(val origin: Vec3, val direction: Vec3) {
+    fun at(t: Float) = Vec3(origin.x + direction.x * t, origin.y + direction.y * t, origin.z + direction.z * t)
+
+    /** Where it comes down onto a level surface, or null when that is out of [reach]. */
+    fun onLevel(level: Float, reach: Float): Vec3? {
+        // Nearly level aim would land far away and swing wildly.
+        if (direction.y > -0.05f || origin.y <= level) return null
+        val t = (level - origin.y) / direction.y
+        return if (t > reach) null else at(t).copy(y = level)
+    }
+}
+
+/** A measured edge from the origin to [end], both at the same height. */
+class Baseline(val end: Vec3) {
+    val length = ORIGIN.distanceTo(end)
+
+    /** At right angles to the edge, along the ground. */
+    val inward = Vec3(-end.z / length, 0f, end.x / length)
+
+    /** How far [p] is from the edge's line. Signed, as it can be on either side. */
+    fun offsetOf(p: Vec3) = p.x * inward.x + p.z * inward.z
+
+    fun moved(p: Vec3, by: Float) = Vec3(p.x + inward.x * by, p.y, p.z + inward.z * by)
+}
+
+val ORIGIN = Vec3(0f, 0f, 0f)
+
+/** An edge to draw. The live edge is the one being measured now. */
+data class Edge(val from: Vec3, val to: Vec3, val live: Boolean = false, val labelled: Boolean = false)
+
 /** A position on the screen, in pixels from the top left. */
 data class ScreenPoint(val x: Float, val y: Float)
 
@@ -2033,6 +2225,56 @@ object LabelPlacement {
             ScreenPoint(a.x + dx * from, a.y + dy * from),
             ScreenPoint(a.x + dx * to, a.y + dy * to),
         )
+    }
+}
+```
+
+### `android/app/src/main/java/app/camerameasure/LengthUnit.kt`
+
+```kotlin
+package app.camerameasure
+
+import java.util.Locale
+
+/** AR is good to roughly a centimetre, so readings show few decimals. */
+enum class LengthUnit(val label: String, private val perMetre: Double, private val decimals: Int, private val metric: Boolean) {
+    CM("cm", 100.0, 1, true),
+    MM("mm", 1000.0, 0, true),
+    M("m", 1.0, 2, true),
+    IN("in", 1 / 0.0254, 1, false),
+    FT("ft", 1 / 0.3048, 2, false);
+
+    fun next(): LengthUnit = entries[(ordinal + 1) % entries.size]
+
+    fun value(metres: Float): String = String.format(Locale.US, "%,.${decimals}f", metres * perMetre)
+
+    fun format(metres: Float): String = "${value(metres)} $label"
+
+    fun toMetres(value: Float): Float = (value / perMetre).toFloat()
+
+    /** Areas and volumes use whole metres or feet, whatever the length unit. */
+    fun formatArea(squareMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.2f m²", squareMetres)
+        else String.format(Locale.US, "%,.1f ft²", squareMetres / FOOT / FOOT)
+
+    fun formatVolume(cubicMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
+        else String.format(Locale.US, "%,.0f ft³", cubicMetres / FOOT / FOOT / FOOT)
+
+    /** For digging: cubic metres, or cubic feet with the cubic yards that soil is ordered in. */
+    fun formatDigVolume(cubicMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
+        else (cubicMetres / FOOT / FOOT / FOOT).let { String.format(Locale.US, "%,.1f ft³ (%,.2f yd³)", it, it / 27) }
+
+    /** For objects, which are too small for whole feet or metres. */
+    fun formatCapacity(cubicMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.1f L", cubicMetres * 1000)
+        else String.format(Locale.US, "%,.2f ft³", cubicMetres / FOOT / FOOT / FOOT)
+
+    companion object {
+        private const val FOOT = 0.3048f
+
+        fun named(name: String?, fallback: LengthUnit): LengthUnit = entries.find { it.name == name } ?: fallback
     }
 }
 ```

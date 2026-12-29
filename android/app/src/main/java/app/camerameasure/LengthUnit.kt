@@ -27,6 +27,11 @@ enum class LengthUnit(val label: String, private val perMetre: Double, private v
         if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
         else String.format(Locale.US, "%,.0f ft³", cubicMetres / FOOT / FOOT / FOOT)
 
+    /** For digging: cubic metres, or cubic feet with the cubic yards that soil is ordered in. */
+    fun formatDigVolume(cubicMetres: Float): String =
+        if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
+        else (cubicMetres / FOOT / FOOT / FOOT).let { String.format(Locale.US, "%,.1f ft³ (%,.2f yd³)", it, it / 27) }
+
     /** For objects, which are too small for whole feet or metres. */
     fun formatCapacity(cubicMetres: Float): String =
         if (metric) String.format(Locale.US, "%,.1f L", cubicMetres * 1000)

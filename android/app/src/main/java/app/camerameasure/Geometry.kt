@@ -16,6 +16,37 @@ data class Vec3(val x: Float, val y: Float, val z: Float) {
     }
 }
 
+/** A line of sight in room coordinates: y is up and the floor is y = 0. */
+data class Ray(val origin: Vec3, val direction: Vec3) {
+    fun at(t: Float) = Vec3(origin.x + direction.x * t, origin.y + direction.y * t, origin.z + direction.z * t)
+
+    /** Where it comes down onto a level surface, or null when that is out of [reach]. */
+    fun onLevel(level: Float, reach: Float): Vec3? {
+        // Nearly level aim would land far away and swing wildly.
+        if (direction.y > -0.05f || origin.y <= level) return null
+        val t = (level - origin.y) / direction.y
+        return if (t > reach) null else at(t).copy(y = level)
+    }
+}
+
+/** A measured edge from the origin to [end], both at the same height. */
+class Baseline(val end: Vec3) {
+    val length = ORIGIN.distanceTo(end)
+
+    /** At right angles to the edge, along the ground. */
+    val inward = Vec3(-end.z / length, 0f, end.x / length)
+
+    /** How far [p] is from the edge's line. Signed, as it can be on either side. */
+    fun offsetOf(p: Vec3) = p.x * inward.x + p.z * inward.z
+
+    fun moved(p: Vec3, by: Float) = Vec3(p.x + inward.x * by, p.y, p.z + inward.z * by)
+}
+
+val ORIGIN = Vec3(0f, 0f, 0f)
+
+/** An edge to draw. The live edge is the one being measured now. */
+data class Edge(val from: Vec3, val to: Vec3, val live: Boolean = false, val labelled: Boolean = false)
+
 /** A position on the screen, in pixels from the top left. */
 data class ScreenPoint(val x: Float, val y: Float)
 

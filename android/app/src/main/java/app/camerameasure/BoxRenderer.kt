@@ -82,7 +82,7 @@ class BoxRenderer(
                 drawLine(line, if (edge.live) AMBER else GREEN)
                 if (edge.labelled) labels += LineLabel(line, edge.from.distanceTo(edge.to), edge.live)
             }
-            drawPoint(view.projector, base.apply(BoxCapture.ORIGIN))
+            drawPoint(view.projector, base.apply(ORIGIN))
         }
         val aiming = if (base == null) hit != null else aim != null
         if (capture.step != BoxCapture.Step.DONE) drawAim(aiming)

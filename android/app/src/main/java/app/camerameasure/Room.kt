@@ -128,11 +128,6 @@ object Polygon {
         side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
 }
 
-/** A line of sight in room coordinates: y is up and the floor is y = 0. */
-data class Ray(val origin: Vec3, val direction: Vec3) {
-    fun at(t: Float) = Vec3(origin.x + direction.x * t, origin.y + direction.y * t, origin.z + direction.z * t)
-}
-
 /**
  * Builds a room from where the user aims. Corners are marked on the floor, then
  * the ceiling height on any wall, then doors and windows. It has no Android or

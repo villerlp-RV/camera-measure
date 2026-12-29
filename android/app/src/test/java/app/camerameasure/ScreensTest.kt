@@ -130,14 +130,22 @@ class ScreensTest {
 
     @Test fun pitScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(PitActivity::class.java).create().start().visible().get()
-        for (placed in 0..2) for (aiming in listOf(true, false)) {
-            screen.state = PitState(placed, aiming, 1.83f.takeIf { placed > 0 && aiming }, Problem.NONE)
+        repeat(3) { screen.findViewById<View>(R.id.units).performClick() } // Inches have the longest text.
+        val extra = screen.findViewById<View>(R.id.extra)
+        for (step in PitCapture.Step.entries) for (aiming in listOf(true, false)) {
+            val size = PitSize(4.2f, 2.1f, 1.83f).takeIf { step == PitCapture.Step.DONE }
+            screen.state = PitState(step, aiming, 1.83f, size, Problem.NONE)
             screen.showState()
             shadowOf(android.os.Looper.getMainLooper()).idle()
             assertNothingClipped(screen.window.decorView)
-            assertEquals(aiming || placed == 2, screen.findViewById<View>(R.id.primary).isEnabled)
-            if (aiming) shot(screen.window.decorView, "pit-$placed")
+            assertEquals(step == PitCapture.Step.LENGTH, extra.visibility == View.VISIBLE)
+            if (aiming) shot(screen.window.decorView, "pit-${step.name.lowercase()}")
         }
+        val details = screen.findViewById<TextView>(R.id.details)
+        assertEquals("Length 165.4 in\nWidth 82.7 in\nDepth 72.0 in\nVolume 570.0 ft³ (21.11 yd³)", details.text.toString())
+        screen.state = PitState(PitCapture.Step.DONE, false, 1.83f, PitSize(null, null, 1.83f), Problem.NONE)
+        screen.showState()
+        assertEquals(View.GONE, details.visibility)
     }
 
     @Test fun roomScreenFitsAtEveryStep() {
