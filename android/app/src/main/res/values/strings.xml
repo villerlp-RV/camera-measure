@@ -18,7 +18,7 @@
     <string name="hint_too_dark">It is too dark here. Turn on a light.</string>
     <string name="hint_too_fast">Move the phone more slowly.</string>
     <string name="hint_too_plain">This surface is too plain to follow. Aim at something with more detail.</string>
-    <string name="hint_too_close">Too close to measure. Hold the phone at least 12 in (30 cm) away.</string>
+    <string name="hint_too_close">Too close to measure. Hold the phone at least 16 in (40 cm) away.</string>
     <string name="hint_tilted">AR has lost track of level, so readings would be wrong. Go back and start again, then step slowly from side to side.</string>
     <string name="hint_needs_step">Take a small step to the side and back, so the phone can judge distance. Turning it on the spot is not enough.</string>
     <string name="hint_camera_busy">Another app is using the camera. Close it and try again.</string>

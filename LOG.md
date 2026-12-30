@@ -51,7 +51,7 @@ Last updated: December 30, 2026, version 1.14.
 | 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | Runs, and still lets points be placed. Not yet seen refusing |
 | 1.12 | Object mode refuses a second corner that is behind the first | No |
 | 1.13 | Pit mode: a dial in the top right corner that follows the depth, and is kept in saved pictures | No |
-| 1.14 | The too-close check also works on phones that do not report real focus distances | No |
+| 1.14 | The too-close check also works on phones that do not report real focus distances, and the closest distance is raised from 20 to 38 cm | No |
 
 ## Failures
 
@@ -68,7 +68,7 @@ Last updated: December 30, 2026, version 1.14.
 | F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
 | F11 | 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
-| F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone | Fixed, not confirmed. The cause is inferred, as the AR details were not showing |
+| F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone. The user reported 39 cm as the closest, so the limit went up from 20 to 38 cm | Fixed, not confirmed. The cause is inferred, as the AR details were not showing |
 
 ## Readings
 
@@ -115,13 +115,14 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 | Calibrate needs at least 2 ft, and refuses corrections over 10% | A small aiming error on something short would spoil every reading, and a large correction means a misplaced point |
 | Modes can be changed only before a point is placed | A stray tap could lose a measurement |
 | The depth dial shows the same reading as the figures | It is easier to follow at a glance, but it is no more accurate than the camera. It cannot stand in for a machinist's dial indicator |
+| Refuse anything closer than 38 cm, and tell people 16 in (40 cm) | The user reported that 39 cm is the closest |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
 
 ## Tips that work
 
 - Before the first point, step from side to side. Turning the phone on the spot does not let it judge distance.
 - Put tape or a sticky note on dark, shiny or plain things and aim at that.
-- Stay at least 12 in away and move the phone slowly.
+- Stay at least 16 in away and move the phone slowly.
 - Use Length, not Height, on something that leans.
 - Use a ruler or caliper for anything under a few inches.
 

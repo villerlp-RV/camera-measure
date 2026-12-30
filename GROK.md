@@ -105,7 +105,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 
 ## Known limits
 
-- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 12 in away.
+- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 16 in (40 cm) away. The app refuses anything closer than 38 cm, as the user reported 39 cm as the closest.
 - Dark, glossy or very plain things, such as a switched-off screen, may not be seen at all, or may be placed at the wrong distance. A sticky note or a piece of tape on the spot helps. The edge check cannot help there.
 - Height mode is for upright things. On something that leans back, looking down at it makes the reading too big. Use Length there.
 - Calibration corrects the phone's sense of scale, and nothing else. That can shift a little each time the app is opened, so check it against a tape now and then.

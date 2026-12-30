@@ -7,12 +7,12 @@ package app.camerameasure
  * is a second opinion on how far away the target is.
  */
 object CloseCheck {
-    /** Closer than this, in metres, readings cannot be trusted. */
-    const val MIN_DISTANCE = 0.2f
-    private const val NEAR_FOCUS = 0.5f
+    /** Closer than this, in metres, readings cannot be trusted. The user's phone works from 39 cm. */
+    const val MIN_DISTANCE = 0.38f
+    private const val NEAR_FOCUS = 0.6f
     private const val MISMATCH = 2.5f
-    private const val NEAR_SHARE = 0.45f
-    private const val FAR_SURFACE = 0.6f
+    private const val NEAR_SHARE = 0.3f
+    private const val FAR_SURFACE = 0.8f
 
     /** Metres to where the lens is focused. It reports 1 / metres, and 0 for far away. */
     fun focusMetres(dioptres: Float?): Float? = dioptres?.takeIf { it > 0f }?.let { 1f / it }
