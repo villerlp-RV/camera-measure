@@ -3,6 +3,7 @@
     <color name="ink">#0F0F1A</color>
     <color name="ink_panel">#E60F0F1A</color>
     <color name="green">#4ADE80</color>
+    <color name="amber">#FABF24</color>
     <color name="green_ink">#06210F</color>
     <color name="text">#E6FFFFFF</color>
     <color name="outline">#33FFFFFF</color>

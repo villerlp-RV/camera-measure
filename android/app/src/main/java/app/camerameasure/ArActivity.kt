@@ -35,6 +35,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -128,6 +129,10 @@ abstract class ArActivity : ComponentActivity() {
             setRenderer(renderer)
             renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
             setOnClickListener { onAimTapped() }
+        }
+        binding.controls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            // The hint above the dial can take one line or several.
+            binding.dial.y = binding.top.bottom + 8 * resources.displayMetrics.density
         }
         binding.back.setOnClickListener { finish() }
         binding.capture.setOnClickListener { capture() }
@@ -244,7 +249,7 @@ abstract class ArActivity : ComponentActivity() {
         val time = System.currentTimeMillis()
         val caption = caption(time)
         // The labels are ordinary views, so the camera surface does not hold them.
-        val labels = createBitmap(surface.width, surface.height).also { binding.labels.draw(Canvas(it)) }
+        val labels = createBitmap(surface.width, surface.height).also { drawOverlay(Canvas(it)) }
         val camera = createBitmap(surface.width, surface.height)
         PixelCopy.request(surface, camera, { result ->
             if (result == PixelCopy.SUCCESS) {
@@ -253,6 +258,13 @@ abstract class ArActivity : ComponentActivity() {
                 captured(R.string.capture_failed)
             }
         }, Handler(Looper.getMainLooper()))
+    }
+
+    /** What lies over the camera view and belongs in a saved picture. */
+    internal fun drawOverlay(canvas: Canvas) {
+        binding.labels.draw(canvas)
+        val dial = binding.dial
+        if (dial.isVisible) canvas.withTranslation(dial.x, dial.y) { dial.drawSettled(this) }
     }
 
     private fun save(camera: Bitmap, labels: Bitmap, caption: Snapshot.Caption, time: Long) {
@@ -396,6 +408,8 @@ abstract class ArActivity : ComponentActivity() {
             binding.root.width - margin,
             binding.panel.top - margin,
         )
+        val dial = binding.dial.takeIf { it.isVisible }
+            ?.let { LabelArea(it.x, it.y, it.x + it.width, it.y + it.height) }
         val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         labelViews.forEachIndexed { i, view ->
             val label = labels.getOrNull(i)
@@ -408,7 +422,8 @@ abstract class ArActivity : ComponentActivity() {
             view.measure(unspecified, unspecified)
             val w = view.measuredWidth.toFloat()
             val h = view.measuredHeight.toFloat()
-            val center = LabelPlacement.above(label.line, w, h, 12 * density, area)
+            val above = LabelPlacement.above(label.line, w, h, 12 * density, area)
+            val center = if (above == null || dial == null) above else LabelPlacement.clearOf(above, w, h, dial, margin)
             if (center == null) {
                 view.visibility = View.INVISIBLE
                 return@forEachIndexed

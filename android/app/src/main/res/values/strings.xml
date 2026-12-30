@@ -117,6 +117,7 @@
     <string name="pit_aim_lower">Aim lower, at the ground around the pit.</string>
     <string name="pit_size_done">Volume assumes straight sides and a flat bottom.</string>
     <string name="pit_size">Length %1$s\nWidth %2$s\nDepth %3$s\nVolume %4$s</string>
+    <string name="depth_dial">Depth dial: %1$s</string>
     <string name="set_length">Set length</string>
     <string name="depth_only">Depth only</string>
 

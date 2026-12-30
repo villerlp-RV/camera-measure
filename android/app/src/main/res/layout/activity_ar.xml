@@ -56,6 +56,15 @@
                 android:src="@drawable/ic_capture" />
         </LinearLayout>
 
+        <!-- Placed just below the hint in code. -->
+        <app.camerameasure.DialView
+            android:id="@+id/dial"
+            android:layout_width="136dp"
+            android:layout_height="136dp"
+            android:layout_gravity="top|end"
+            android:layout_marginEnd="16dp"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/panel"
             android:layout_width="match_parent"

@@ -142,6 +142,13 @@ object LabelPlacement {
         )
     }
 
+    /** Moves a label to the left of [block] when it would cover it. */
+    fun clearOf(center: ScreenPoint, labelWidth: Float, labelHeight: Float, block: LabelArea, gap: Float): ScreenPoint {
+        val covers = center.x + labelWidth / 2f > block.left - gap && center.x - labelWidth / 2f < block.right &&
+            center.y + labelHeight / 2f > block.top && center.y - labelHeight / 2f < block.bottom
+        return if (covers) center.copy(x = block.left - gap - labelWidth / 2f) else center
+    }
+
     private fun Float.within(low: Float, high: Float) = if (low > high) (low + high) / 2f else coerceIn(low, high)
 
     private fun clipToArea(line: ScreenLine, area: LabelArea): ScreenLine? {

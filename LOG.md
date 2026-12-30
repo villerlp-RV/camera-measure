@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 29, 2026, version 1.12.
+Last updated: December 30, 2026, version 1.13.
 
 ## Open now
 
@@ -50,6 +50,7 @@ Last updated: December 29, 2026, version 1.12.
 | 1.10 | Mode drop-down in place of six buttons | No |
 | 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | Runs, and still lets points be placed. Not yet seen refusing |
 | 1.12 | Object mode refuses a second corner that is behind the first | No |
+| 1.13 | Pit mode: a dial in the top right corner that follows the depth, and is kept in saved pictures | No |
 
 ## Failures
 
@@ -98,6 +99,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 | T9 | Save a picture. It should reach the gallery and show the camera view | |
 | T10 | Open the mode drop-down and switch modes | |
 | T11 | Height: the wall from F10, after stepping side to side, with a tape. Show the AR details and note the tilt | |
+| T12 | Pit: the dial while aiming at the bottom. The hand should follow the depth and match the figure below | |
 
 ## Decisions
 
@@ -108,6 +110,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 | No fixed correction factor in the app. The user sets their own with Calibrate | Too few readings, and AR's scale can shift each time the app is opened |
 | Calibrate needs at least 2 ft, and refuses corrections over 10% | A small aiming error on something short would spoil every reading, and a large correction means a misplaced point |
 | Modes can be changed only before a point is placed | A stray tap could lose a measurement |
+| The depth dial shows the same reading as the figures | It is easier to follow at a glance, but it is no more accurate than the camera. It cannot stand in for a machinist's dial indicator |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
 
 ## Tips that work

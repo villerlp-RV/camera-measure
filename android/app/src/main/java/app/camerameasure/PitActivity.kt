@@ -40,6 +40,16 @@ class PitActivity : ArActivity() {
         renderer.place()
     }
 
+    /** The dial shows the same depth as the figures, and only while there is one to measure. */
+    private fun showDial() {
+        val measuring = state.step == PitCapture.Step.BOTTOM
+        val depth = state.metres?.times(scale)
+        binding.dial.isVisible = measuring || state.step == PitCapture.Step.DONE
+        binding.dial.show(depth, unit, live = measuring)
+        binding.dial.contentDescription =
+            getString(R.string.depth_dial, depth?.let(unit::format) ?: getString(R.string.no_reading))
+    }
+
     override fun showState() {
         val size = state.size?.scaled(scale)
         val length = size?.length
@@ -59,6 +69,7 @@ class PitActivity : ArActivity() {
                 unit.formatDigVolume(volume),
             )
         }
+        showDial()
         binding.secondary.isVisible = state.step != PitCapture.Step.CORNER
         binding.extra.isVisible = state.step != PitCapture.Step.CORNER && state.step != PitCapture.Step.DONE
         binding.extra.setText(if (state.step == PitCapture.Step.LENGTH) R.string.depth_only else R.string.start_over)
