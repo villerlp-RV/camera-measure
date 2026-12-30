@@ -64,7 +64,7 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit and depth modes have not been confirmed on a phone. The picture button, calibration and early room height have not been confirmed on a phone either. Height mode runs on a phone, but it has only been checked on a leaning laptop lid, and not yet on something upright.
+The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit and depth modes have not been confirmed on a phone. Saved pictures work on a phone. Calibration and early room height have not been confirmed on one. Height mode runs on a phone, but it has only been checked on a leaning laptop lid, and not yet on something upright.
 
 ## Not built yet
 
@@ -100,12 +100,13 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 | Built-in cabinet, side to side, Length mode in 1.9 or 1.10 | 73.1 in | 70 in, measured by the user | 3.1 in too much, one try. About 1.6 in of that is the points sitting past the cabinet's sides, which leaves about 2% |
 | Zip tie head, a few inches away | 2.3 in | about 0.3 in, estimated | Too close. Refused since 1.6 |
 | Ruler, two marks about 8 in from the phone | 9.4 in | about 0.9 in | Too close. 1.14 should refuse it, not confirmed on a phone |
+| Eight small items on a desk, about 11 to 14 in away, Length mode in 1.11 | 1.0 to 3.6 in | read off a ruler in each picture | Six within about 0.2 in, two too big by 0.5 and 0.7 in. The same chip read 1.2, 2.3, 1.6 and 1.5 in. See R9 to R16 in `LOG.md` |
 | Laptop screen, Height mode, points on the bare screen | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much |
 | Same screen, Height mode, points on sticky notes | 9.6 in | about 9.1 in between the markers, from a ruler photo | About 0.5 in too much. The lid's lean could account for that. The bare, glossy screen was probably the main cause of the larger error above |
 
 ## Known limits
 
-- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 16 in (40 cm) away. The app refuses anything closer than 38 cm, as the user reported 39 cm as the closest.
+- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 16 in (40 cm) away. The app refuses anything closer than 38 cm, as the user reported 39 cm as the closest. Later readings from about 11 to 14 in were mostly good, so that limit may be too strict.
 - Dark, glossy or very plain things, such as a switched-off screen, may not be seen at all, or may be placed at the wrong distance. A sticky note or a piece of tape on the spot helps. The edge check cannot help there.
 - Height mode is for upright things. On something that leans back, looking down at it makes the reading too big. Use Length there.
 - Calibration corrects the phone's sense of scale, and nothing else. That can shift a little each time the app is opened, so check it against a tape now and then.

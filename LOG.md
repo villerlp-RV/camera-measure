@@ -20,7 +20,7 @@ Last updated: December 30, 2026, version 1.14.
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
 | Fixes F4, F5, F6, F8, F9, F10, F11 and F12 have not been seen working on a phone | Repeat each case on the current version |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
-| Calibrate, the mode drop-down and saved pictures have not been confirmed on a phone | Try each one |
+| Calibrate and the mode drop-down have not been confirmed on a phone | Try each one |
 
 ## Features
 
@@ -43,7 +43,7 @@ Last updated: December 30, 2026, version 1.14.
 | 1.6 | Pit mode says when a spot is too shallow | No |
 | 1.7 | Measures the object, not the background, at an edge | No |
 | 1.7 | Version number on the start screen and in the AR details | Start screen |
-| 1.8 | Camera button that saves a picture with the figures below it | Button only |
+| 1.8 | Camera button that saves a picture with the figures below it | Yes |
 | 1.9 | Room height straight up from a corner | No |
 | 1.9 | Room aim stops at a wall | No |
 | 1.9 | Calibrate, from something of known length | Button only |
@@ -68,7 +68,7 @@ Last updated: December 30, 2026, version 1.14.
 | F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
 | F11 | 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
-| F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone. The user reported 39 cm as the closest, so the limit went up from 20 to 38 cm | Fixed, not confirmed. The cause is inferred, as the AR details were not showing |
+| F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone. The user reported 39 cm as the closest, so the limit went up from 20 to 38 cm | Fixed, not confirmed. The cause is inferred, as the AR details were not showing. Pictures saved 8 minutes later came from 1.11, so this probably did too |
 
 ## Readings
 
@@ -84,8 +84,24 @@ R1 to R5 were taken before calibration existed. For R6 it is not known, but noth
 | R6 | 1.9 or 1.10 | Built-in cabinet, side to side, Length, first try | 73.1 in | 70 in, measured by the user | +3.1 in (4.4%). In the screenshot the points sit about 1.6 in past the cabinet's sides in total. That leaves about 1.5 in (2%) |
 | R7 | 1.9 or 1.10 | Wall by a door, Height | 390.9 in | about 60 to 70 in, estimated | about 6 times too big, see F10 |
 | R8 | 1.9 or later | Ruler, 1.9 to 4.1 cm marks, Length | 9.4 in | about 0.9 in, read off the ruler | about +8.5 in, over 10 times too big, see F12 |
+| R9 | 1.11 | Poker chip, first try, Length | 1.2 in | 1.26 in between the points | -0.1 in. The right point sits about 0.3 in inside the chip's edge |
+| R10 | 1.11 | Same chip, second try, Length | 2.3 in | 1.57 in between the points | +0.7 in. Points on the chip's edges |
+| R11 | 1.11 | Same chip, third try, Length | 1.6 in | 1.42 in between the points | +0.2 in. Points slightly inside the edges |
+| R12 | 1.11 | Business card, long side, 3.5 in, Length | 3.6 in | 3.13 in between the points | +0.5 in. Points inside the edges, which hides most of the error |
+| R13 | 1.11 | Business card, short side, 2 in, Length | 1.9 in | 1.96 in between the points | -0.1 in |
+| R14 | 1.11 | Same chip, fourth try, Length | 1.5 in | 1.50 in between the points | 0.0 in |
+| R15 | 1.11 | Ruler, about 0 to 1 in, Length | 1.0 in | 0.91 in between the points | +0.1 in |
+| R16 | 1.11 | Ruler, about 0 to 3 cm, Length | 1.3 in | 1.35 in between the points | 0.0 in |
 
-Every error so far is on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
+Up to R8, every error was on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
+
+R9 to R16 are small items on a desk, taken within four minutes. The real sizes were read off the ruler in each picture, good to about 0.05 in, and none was calibrated. What they show:
+
+- Six of the eight are within about 0.2 in. R10 and R12 are 0.7 and 0.5 in too big.
+- The errors are not one percentage, so calibration would not fix them.
+- The same chip, about 1.55 in across, read 1.2, 2.3, 1.6 and 1.5 in. One reading of something small cannot be trusted.
+- R10 and R12 both fit one point being placed about 1.7 in nearer or farther from the phone than the other, about 15% of the distance. Each point uses one frame, and 1.11 accepts a distance that jumps by up to 25%, so this would get through. It is not proven.
+- The phone was about 11 to 14 in away, estimated from the pictures. R8 was at about 8 to 9 in. So the 38 cm (15 in) limit in 1.14 would refuse all eight, though most were good. These suggest a limit of about 10 in.
 
 ## Tests to do
 
@@ -99,7 +115,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 | T6 | Object: a box or cooler, with a tape | |
 | T7 | Pit: a hole more than 1.2 in deep, with a tape | |
 | T8 | Hold the phone about 4 in from something. It should say it is too close | |
-| T9 | Save a picture. It should reach the gallery and show the camera view | |
+| T9 | Save a picture. It should reach the gallery and show the camera view | Passed on 1.11, eight pictures |
 | T10 | Open the mode drop-down and switch modes | |
 | T11 | Height: the wall from F10, after stepping side to side, with a tape. Show the AR details and note the tilt | |
 | T12 | Pit: the dial while aiming at the bottom. The hand should follow the depth and match the figure below | |
