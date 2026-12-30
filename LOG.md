@@ -92,6 +92,8 @@ R1 to R5 were taken before calibration existed. For R6 it is not known, but noth
 | R14 | 1.11 | Same chip, fourth try, Length | 1.5 in | 1.50 in between the points | 0.0 in |
 | R15 | 1.11 | Ruler, about 0 to 1 in, Length | 1.0 in | 0.91 in between the points | +0.1 in |
 | R16 | 1.11 | Ruler, about 0 to 3 cm, Length | 1.3 in | 1.35 in between the points | 0.0 in |
+| R17 | 1.11 | 12-inch ruler, first try, Length | 11.5 in | 12.75 in between the points as they appear | -1.3 in (10%). The points sit about 0.45 in and 0.3 in past the 0 and 12 in marks. Against 12 in it is -0.5 in |
+| R18 | 1.11 | 12-inch ruler, second try, Length | 11.2 in | 13.2 in between the points as they appear | -2.0 in (15%). The points sit about 0.75 in and 0.5 in past the marks. Against 12 in it is -0.8 in |
 
 Up to R8, every error was on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
 
@@ -103,11 +105,13 @@ R9 to R16 are small items on a desk, taken within four minutes. The real sizes w
 - R10 and R12 both fit one point being placed about 1.7 in nearer or farther from the phone than the other, about 15% of the distance. Each point uses one frame, and 1.11 accepts a distance that jumps by up to 25%, so this would get through. It is not proven.
 - The phone was about 11 to 14 in away, estimated from the pictures. R8 was at about 8 to 9 in. So the 38 cm (15 in) limit in 1.14 would refuse all eight, though most were good. These suggest a limit of about 10 in.
 
+R17 and R18 were taken from roughly 2 ft away, and are the first readings that are clearly low. Where the points were aimed is not known, but the readings are low whether compared with the 12 in marks or with where the points appear. Points that appear spread past the ruler while the reading is low fit AR judging them to be 10 to 15% nearer than the ruler. Both points were off the same way, so averaging frames may not fix this. Too little movement before the first point is a likely cause: at 2 ft, 1.11 is satisfied with about 1.2 in of movement. It is not proven, as the AR details were not showing.
+
 ## Tests to do
 
 | No. | Test | Result |
 |---|---|---|
-| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | Started. Longest: 73.1 in for 70 in, one try of three, see R6. Outside the 1 in goal |
+| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | Started. Ruler: 11.5 and 11.2 in for 12 in, two tries of three, see R17 and R18. Outside the 1/2 in goal at least once. Longest: 73.1 in for 70 in, one try of three, see R6. Outside the 1 in goal |
 | T2 | Height: a door frame, from 6 to 8 ft back, with a tape | |
 | T3 | Room: the corner from F8, straight up the wall, with a tape | |
 | T4 | Length: the laptop lid from F6, along the gray frame | |

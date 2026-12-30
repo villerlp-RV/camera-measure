@@ -101,6 +101,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 | Zip tie head, a few inches away | 2.3 in | about 0.3 in, estimated | Too close. Refused since 1.6 |
 | Ruler, two marks about 8 in from the phone | 9.4 in | about 0.9 in | Too close. 1.14 should refuse it, not confirmed on a phone |
 | Eight small items on a desk, about 11 to 14 in away, Length mode in 1.11 | 1.0 to 3.6 in | read off a ruler in each picture | Six within about 0.2 in, two too big by 0.5 and 0.7 in. The same chip read 1.2, 2.3, 1.6 and 1.5 in. See R9 to R16 in `LOG.md` |
+| 12-inch ruler, about 2 ft away, Length mode in 1.11, two tries | 11.5 and 11.2 in | 12 in between its end marks | Low by 0.5 and 0.8 in, and the points appear up to 0.75 in past the marks. AR probably judged them 10 to 15% too near, perhaps after too little movement |
 | Laptop screen, Height mode, points on the bare screen | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much |
 | Same screen, Height mode, points on sticky notes | 9.6 in | about 9.1 in between the markers, from a ruler photo | About 0.5 in too much. The lid's lean could account for that. The bare, glossy screen was probably the main cause of the larger error above |
 
