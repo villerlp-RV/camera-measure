@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.13, read this first
+## Status: version 1.14, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.12 is on the `main` branch. 1.13, on `claude/android-app`, adds a depth dial to Pit mode and is waiting for the user's approval. Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.12 is on the `main` branch. 1.13 and 1.14 are on `claude/android-app`, waiting for the user's approval. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -49,7 +49,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 6. ARCore often stretches the ground surface across a hole. `Pit.bottom` skips that false ground, and trusts measured depth when the phone has it. The rim corners use ground level itself, as the far side of a hole often has no surface to hit.
 7. Height mode reads the top where the centre of the view crosses the upright line above the base. It does not use a surface hit there, because the top of a wall or post is an edge and the phone often hits what is behind it.
 8. Depth mode takes the surface's direction from ARCore when it has found a flat surface. Otherwise it fits one to nine spots around the centre, and refuses if they are not flat. A fit within 5 degrees of level or upright is made exact.
-9. Take no measurement when the phone is too close. `CloseCheck` compares where the lens is focused with where ARCore says the surface is, because ARCore can lock onto something behind a close target.
+9. Take no measurement when the phone is too close. `CloseCheck` compares where the lens is focused with where ARCore says the surface is, because ARCore can lock onto something behind a close target. Where the phone gives no real focus distance, it uses how near the lens is to its closest focus.
 10. People aim at edges, where ARCore often sees what is behind. `EdgeCheck` compares distances around the aim ring and takes the nearer surface at an edge. A steep flat surface is not an edge.
 11. A room's shape uses metres: x to the right and y down on the plan, seen from above.
 12. In Room mode, aim is not carried through a wall to the floor behind it. The phone seeing something more than 1 m above the floor, nearer than that floor point, counts as a wall.
@@ -99,6 +99,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 | Wall by a door, Height mode in 1.9 or 1.10 | 390.9 in | about 60 to 70 in, estimated | AR had lost its sense of level by about 4 degrees. 1.11 refuses to measure like that |
 | Built-in cabinet, side to side, Length mode in 1.9 or 1.10 | 73.1 in | 70 in, measured by the user | 3.1 in too much, one try. About 1.6 in of that is the points sitting past the cabinet's sides, which leaves about 2% |
 | Zip tie head, a few inches away | 2.3 in | about 0.3 in, estimated | Too close. Refused since 1.6 |
+| Ruler, two marks about 8 in from the phone | 9.4 in | about 0.9 in | Too close. 1.14 should refuse it, not confirmed on a phone |
 | Laptop screen, Height mode, points on the bare screen | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much |
 | Same screen, Height mode, points on sticky notes | 9.6 in | about 9.1 in between the markers, from a ruler photo | About 0.5 in too much. The lid's lean could account for that. The bare, glossy screen was probably the main cause of the larger error above |
 
@@ -108,7 +109,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 - Dark, glossy or very plain things, such as a switched-off screen, may not be seen at all, or may be placed at the wrong distance. A sticky note or a piece of tape on the spot helps. The edge check cannot help there.
 - Height mode is for upright things. On something that leans back, looking down at it makes the reading too big. Use Length there.
 - Calibration corrects the phone's sense of scale, and nothing else. That can shift a little each time the app is opened, so check it against a tape now and then.
-- The lens check works only on phones whose camera reports real focus distances.
+- On phones that do not report real focus distances, the lens check is rougher. It only catches a near focus with a far surface.
 - Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
 - Height mode needs the top to be straight above the base. If it is set back or leans, the reading is wrong.
 - Object mode is for things with corners. A round object, such as a candle or pipe, has none. Use Height for its height, and Length across it.

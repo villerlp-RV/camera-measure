@@ -25,6 +25,21 @@ class CloseCheckTest {
     @Test fun surfaceDistanceCountsWhenTheLensDoesNotReport() =
         assertTrue(CloseCheck.isTooClose(focus = null, surface = 0.12f))
 
+    @Test fun nearLensWithAFarSurfaceIsRefusedWithoutRealDistances() {
+        // About 8 in from a ruler, with AR seeing something 7 ft away.
+        assertTrue(CloseCheck.isMismatch(CloseCheck.focusShare(5f, 10f), 2.2f))
+        assertFalse(CloseCheck.isMismatch(CloseCheck.focusShare(3f, 10f), 0.33f))
+        assertFalse(CloseCheck.isMismatch(CloseCheck.focusShare(0.5f, 10f), 2.2f))
+        assertFalse(CloseCheck.isMismatch(null, 2.2f))
+    }
+
+    @Test fun lensThatCannotMoveSaysNothing() {
+        assertNull(CloseCheck.focusShare(0f, 0f))
+        assertNull(CloseCheck.focusShare(null, 10f))
+        assertNull(CloseCheck.focusShare(5f, null))
+        assertEquals(0.5f, CloseCheck.focusShare(5f, 10f)!!, 1e-6f)
+    }
+
     @Test fun focusConversion() {
         assertEquals(0.1f, CloseCheck.focusMetres(10f)!!, 1e-6f)
         assertNull(CloseCheck.focusMetres(0f))

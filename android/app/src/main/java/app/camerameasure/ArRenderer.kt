@@ -48,6 +48,8 @@ data class Diagnostics(
     val hit: String,
     val metres: Float?,
     val focusMetres: Float?,
+    /** From 0, far, to 1, as near as the lens goes. */
+    val focusShare: Float?,
     /** Degrees between AR's up and the phone's own. */
     val tilt: Float?,
     val moved: Float,
@@ -67,6 +69,9 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 
     /** False when this phone's lens only gives rough focus positions, not distances. */
     @Volatile var focusIsDistance = false
+
+    /** The lens's position at its nearest focus, or null when not known. */
+    @Volatile var nearestFocus: Float? = null
     private var closeSince = 0L
 
     /** What the phone's gravity sensor last gave, or null when it has none. */
@@ -255,7 +260,11 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /** Waits a moment before saying so, as the lens passes through near focus while it hunts. */
     private fun isTooClose(frame: Frame): Boolean {
         val now = System.nanoTime()
-        if (!CloseCheck.isTooClose(focusMetres(frame), edgeMetres ?: nearestMetres)) {
+        val surface = edgeMetres ?: nearestMetres
+        val lens = lens(frame)
+        val close = CloseCheck.isTooClose(focusMetres(lens), surface) ||
+            !focusIsDistance && CloseCheck.isMismatch(CloseCheck.focusShare(lens, nearestFocus), surface)
+        if (!close) {
             closeSince = 0L
             return false
         }
@@ -263,15 +272,15 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         return now - closeSince > CLOSE_NANOS
     }
 
-    private fun focusMetres(frame: Frame): Float? {
-        if (!focusIsDistance) return null
-        return try {
-            CloseCheck.focusMetres(frame.imageMetadata.getFloat(ImageMetadata.LENS_FOCUS_DISTANCE))
-        } catch (_: NotYetAvailableException) {
-            null
-        } catch (_: MetadataNotFoundException) {
-            null
-        }
+    private fun focusMetres(lens: Float?): Float? = if (focusIsDistance) CloseCheck.focusMetres(lens) else null
+
+    /** Where the lens is focused, as the phone reports it. Higher is nearer. */
+    private fun lens(frame: Frame): Float? = try {
+        frame.imageMetadata.getFloat(ImageMetadata.LENS_FOCUS_DISTANCE)
+    } catch (_: NotYetAvailableException) {
+        null
+    } catch (_: MetadataNotFoundException) {
+        null
     }
 
     /** Shows a short pulse, so it is clear that a tap was taken. */
@@ -295,6 +304,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
         val tracking = camera.trackingState == TrackingState.TRACKING
         val hit = if (tracking) surfaces(frame).firstOrNull() else null
         val config = session.config
+        val lens = lens(frame)
         report(
             Diagnostics(
                 tracking = if (tracking) "TRACKING" else "${camera.trackingState} ${camera.trackingFailureReason}",
@@ -308,7 +318,8 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
                     else -> "point"
                 },
                 metres = edgeMetres ?: nearestMetres,
-                focusMetres = focusMetres(frame),
+                focusMetres = focusMetres(lens),
+                focusShare = CloseCheck.focusShare(lens, nearestFocus),
                 tilt = trust.tilt,
                 moved = trust.moved,
                 autofocus = config.focusMode == Config.FocusMode.AUTO,

@@ -11,9 +11,25 @@ object CloseCheck {
     const val MIN_DISTANCE = 0.2f
     private const val NEAR_FOCUS = 0.5f
     private const val MISMATCH = 2.5f
+    private const val NEAR_SHARE = 0.45f
+    private const val FAR_SURFACE = 0.6f
 
     /** Metres to where the lens is focused. It reports 1 / metres, and 0 for far away. */
     fun focusMetres(dioptres: Float?): Float? = dioptres?.takeIf { it > 0f }?.let { 1f / it }
+
+    /**
+     * How far the lens has moved from far focus, 0, to its nearest, 1. Phones that do
+     * not give real focus distances still report this. Null when the lens cannot move.
+     */
+    fun focusShare(dioptres: Float?, nearest: Float?): Float? =
+        if (dioptres == null || nearest == null || nearest <= 0f) null else (dioptres / nearest).coerceIn(0f, 1f)
+
+    /**
+     * For phones without real focus distances. A lens focused on something near while
+     * AR sees a surface far off means that AR is wrong, or is looking at something else.
+     */
+    fun isMismatch(share: Float?, surface: Float?): Boolean =
+        share != null && surface != null && share >= NEAR_SHARE && surface > FAR_SURFACE
 
     /** [focus] and [surface] are metres from the phone, or null when not known. */
     fun isTooClose(focus: Float?, surface: Float?): Boolean = when {

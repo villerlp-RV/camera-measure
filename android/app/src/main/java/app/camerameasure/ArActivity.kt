@@ -192,7 +192,9 @@ abstract class ArActivity : ComponentActivity() {
             report.surfaces,
             report.hit,
             report.metres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
-            report.focusMetres?.let(LengthUnit.M::format) ?: getString(R.string.no_reading),
+            report.focusMetres?.let(LengthUnit.M::format)
+                ?: report.focusShare?.let { String.format(Locale.US, "near %.0f%%", it * 100) }
+                ?: getString(R.string.no_reading),
             report.tilt?.let { String.format(Locale.US, "%.1f°", it) } ?: getString(R.string.no_reading),
             LengthUnit.M.format(report.moved),
             getString(if (report.autofocus) R.string.on else R.string.off),
@@ -365,7 +367,7 @@ abstract class ArActivity : ComponentActivity() {
                 },
             )
             session = created
-            renderer.focusIsDistance = focusIsDistance(created.cameraConfig.cameraId)
+            readLens(created.cameraConfig.cameraId)
             return created
         } catch (_: UnavailableDeviceNotCompatibleException) {
             showMessage(R.string.error_unsupported, null) {}
@@ -380,12 +382,18 @@ abstract class ArActivity : ComponentActivity() {
         return null
     }
 
-    private fun focusIsDistance(cameraId: String): Boolean = try {
-        val quality = getSystemService(CameraManager::class.java).getCameraCharacteristics(cameraId)
-            .get(CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION)
-        quality != null && quality != CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED
-    } catch (_: CameraAccessException) {
-        false
+    /** Finds out what the lens can tell about how close things are. */
+    private fun readLens(cameraId: String) {
+        try {
+            val lens = getSystemService(CameraManager::class.java).getCameraCharacteristics(cameraId)
+            val quality = lens.get(CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION)
+            renderer.focusIsDistance = quality != null &&
+                quality != CameraCharacteristics.LENS_INFO_FOCUS_DISTANCE_CALIBRATION_UNCALIBRATED
+            renderer.nearestFocus = lens.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)
+        } catch (_: CameraAccessException) {
+            renderer.focusIsDistance = false
+            renderer.nearestFocus = null
+        }
     }
 
     fun showLabels(labels: List<LineLabel>) {

@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 30, 2026, version 1.13.
+Last updated: December 30, 2026, version 1.14.
 
 ## Open now
 
@@ -18,7 +18,7 @@ Last updated: December 30, 2026, version 1.13.
 | Length accuracy is not proven | About 12 in, 3 ft and 6 to 7 ft, three times each, against a tape (T1) |
 | Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
-| Fixes F4, F5, F6, F8, F9, F10 and F11 have not been seen working on a phone | Repeat each case on the current version |
+| Fixes F4, F5, F6, F8, F9, F10, F11 and F12 have not been seen working on a phone | Repeat each case on the current version |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate, the mode drop-down and saved pictures have not been confirmed on a phone | Try each one |
 
@@ -51,6 +51,7 @@ Last updated: December 30, 2026, version 1.13.
 | 1.11 | Refuses to measure when AR has lost its sense of level, when the phone has only been turned in place, or while the distance is jumping about | Runs, and still lets points be placed. Not yet seen refusing |
 | 1.12 | Object mode refuses a second corner that is behind the first | No |
 | 1.13 | Pit mode: a dial in the top right corner that follows the depth, and is kept in saved pictures | No |
+| 1.14 | The too-close check also works on phones that do not report real focus distances | No |
 
 ## Failures
 
@@ -67,6 +68,7 @@ Last updated: December 30, 2026, version 1.13.
 | F9 | 1.8 | The wall height could not be taken from a corner | Height was only offered after closing the room | 1.9 takes it straight up from the corner just marked | Fixed, not confirmed |
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
 | F11 | 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
+| F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone | Fixed, not confirmed. The cause is inferred, as the AR details were not showing |
 
 ## Readings
 
@@ -81,6 +83,7 @@ R1 to R5 were taken before calibration existed. For R6 it is not known, but noth
 | R5 | 1.5 or later | Laptop screen, Height, sticky notes | 9.6 in | about 9.1 in, from a ruler photo | about +0.5 in, see F7 |
 | R6 | 1.9 or 1.10 | Built-in cabinet, side to side, Length, first try | 73.1 in | 70 in, measured by the user | +3.1 in (4.4%). In the screenshot the points sit about 1.6 in past the cabinet's sides in total. That leaves about 1.5 in (2%) |
 | R7 | 1.9 or 1.10 | Wall by a door, Height | 390.9 in | about 60 to 70 in, estimated | about 6 times too big, see F10 |
+| R8 | 1.9 or later | Ruler, 1.9 to 4.1 cm marks, Length | 9.4 in | about 0.9 in, read off the ruler | about +8.5 in, over 10 times too big, see F12 |
 
 Every error so far is on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
 
@@ -100,6 +103,7 @@ Every error so far is on the high side. R1, and R6 after allowing for its points
 | T10 | Open the mode drop-down and switch modes | |
 | T11 | Height: the wall from F10, after stepping side to side, with a tape. Show the AR details and note the tilt | |
 | T12 | Pit: the dial while aiming at the bottom. The hand should follow the depth and match the figure below | |
+| T13 | Length: the ruler from F12 at the same distance, with AR details showing. It should refuse. Then 12 in on the same ruler from about 18 in away | |
 
 ## Decisions
 
