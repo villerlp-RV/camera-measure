@@ -14,13 +14,15 @@
     <string name="hint_no_surface_second">Point 1 is locked. Aim at a surface to continue the line.</string>
     <string name="hint_first">Aim the ring at the first end, then tap.</string>
     <string name="hint_second">Point 1 is locked. Aim the ring at the other end, then tap.</string>
+    <string name="hint_unsteady">The distance is still settling. Hold the phone still.</string>
+    <string name="hint_doubtful">AR has moved these points since they were locked, so this reading may be wrong. Move the phone from side to side, then measure again.</string>
     <string name="hint_done">Both points are locked.</string>
     <string name="hint_too_dark">It is too dark here. Turn on a light.</string>
     <string name="hint_too_fast">Move the phone more slowly.</string>
     <string name="hint_too_plain">This surface is too plain to follow. Aim at something with more detail.</string>
-    <string name="hint_too_close">Too close to measure. Hold the phone at least 16 in (40 cm) away.</string>
+    <string name="hint_too_close">Too close to measure. Hold the phone at least 12 in (30 cm) away.</string>
     <string name="hint_tilted">AR has lost track of level, so readings would be wrong. Go back and start again, then step slowly from side to side.</string>
-    <string name="hint_needs_step">Take a small step to the side and back, so the phone can judge distance. Turning it on the spot is not enough.</string>
+    <string name="hint_needs_step">Move the phone slowly about a foot (30 cm) to each side, so it can judge distance. Turning it on the spot is not enough.</string>
     <string name="hint_camera_busy">Another app is using the camera. Close it and try again.</string>
 
     <string name="error_permission">Camera Measure needs the camera to measure. Allow camera access in Settings.</string>

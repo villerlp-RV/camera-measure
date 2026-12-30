@@ -9,13 +9,18 @@ data class TapeState(
     val aiming: Boolean = false,
     val metres: Float? = null,
     val problem: Problem = Problem.STARTING,
+    /** AR has since moved the points enough to change the reading. */
+    val doubtful: Boolean = false,
+    /** The distance to the surface is still jumping about. */
+    val unsteady: Boolean = false,
 ) {
     val done get() = placed == 2
 
     val hint: Int
         get() = when {
             problem != Problem.NONE -> problem.hint
-            done -> R.string.hint_done
+            done -> if (doubtful) R.string.hint_doubtful else R.string.hint_done
+            !aiming && unsteady -> R.string.hint_unsteady
             !aiming -> if (placed == 1) R.string.hint_no_surface_second else R.string.hint_no_surface_first
             placed == 1 -> R.string.hint_second
             else -> R.string.hint_first
@@ -34,6 +39,7 @@ class TapeRenderer(
 
     private val anchors = mutableListOf<Anchor>()
     private var hit: Found? = null
+    private var locked: LockedLength? = null
     private var lastState: TapeState? = null
 
     fun placePoint() = onNextFrame {
@@ -61,18 +67,28 @@ class TapeRenderer(
         val aim = hit?.pose?.position().takeIf { anchors.size < 2 }
         val start = anchors.getOrNull(0)?.pose?.position()
         val end = anchors.getOrNull(1)?.pose?.position() ?: aim.takeIf { anchors.size == 1 }
-        val metres = if (start != null && end != null) start.distanceTo(end) else null
+        val now = if (start != null && end != null) start.distanceTo(end) else null
+        if (anchors.size == 2 && now != null) {
+            locked = (locked ?: LockedLength(now)).also { it.update(now) }
+        } else {
+            locked = null
+        }
+        val metres = locked?.metres ?: now
         val line = if (start != null && end != null) view.projector.line(start, end) else null
 
         drawLine(line)
         anchors.forEach { drawPoint(view.projector, it.pose.position()) }
         if (anchors.size < 2) drawAim(aim != null)
 
-        publish(TapeState(anchors.size, aim != null, metres, Problem.NONE))
+        publish(
+            TapeState(anchors.size, aim != null, metres, Problem.NONE, locked?.isDoubtful == true, isUnsteady),
+        )
         return if (line != null && metres != null) listOf(LineLabel(line, metres, true)) else emptyList()
     }
 
-    override fun onNotTracking(problem: Problem) = publish(TapeState(placed = anchors.size, problem = problem))
+    override fun onNotTracking(problem: Problem) = publish(
+        TapeState(anchors.size, metres = locked?.metres, problem = problem, doubtful = locked?.isDoubtful == true),
+    )
 
     private fun clearAnchors() {
         anchors.forEach { it.detach() }

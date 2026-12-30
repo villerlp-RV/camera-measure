@@ -7,8 +7,8 @@ package app.camerameasure
  * is a second opinion on how far away the target is.
  */
 object CloseCheck {
-    /** Closer than this, in metres, readings cannot be trusted. The user's phone works from 39 cm. */
-    const val MIN_DISTANCE = 0.38f
+    /** Closer than this, in metres, readings cannot be trusted. Most readings from about 28 cm were good. */
+    const val MIN_DISTANCE = 0.25f
     private const val NEAR_FOCUS = 0.6f
     private const val MISMATCH = 2.5f
     private const val NEAR_SHARE = 0.3f

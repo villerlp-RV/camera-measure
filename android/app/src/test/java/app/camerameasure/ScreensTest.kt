@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.14", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.15", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -111,6 +111,17 @@ class ScreensTest {
         assertNothingClipped(tape.window.decorView)
         label.layout(0, 0, label.measuredWidth, label.measuredHeight)
         shot(tape.window.decorView, "tape")
+        for (state in listOf(
+            TapeState(2, false, 0.284f, Problem.NONE, doubtful = true) to R.string.hint_doubtful,
+            TapeState(1, false, null, Problem.NONE, unsteady = true) to R.string.hint_unsteady,
+        )) {
+            tape.state = state.first
+            tape.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(tape.window.decorView)
+            assertEquals(tape.getString(state.second), tape.findViewById<TextView>(R.id.hint).text.toString())
+            assertEquals(if (state.first.done) tape.getString(R.string.hint_doubtful) else "", tape.caption(0).details)
+        }
         tape.showLabels(emptyList())
         assertEquals(View.INVISIBLE, label.visibility)
     }
@@ -256,7 +267,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000)
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.14"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.15"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)

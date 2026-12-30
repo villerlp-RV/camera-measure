@@ -77,6 +77,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /** What the phone's gravity sensor last gave, or null when it has none. */
     @Volatile var gravity: FloatArray? = null
     private val trust = TrustCheck()
+    private val average = AimAverage()
 
     /** How far the surface under the centre is, and the nearer one when the centre is at its edge. */
     private var nearestMetres: Float? = null
@@ -138,6 +139,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
             textureSession = session
             geometryChanged = true
             trust.reset()
+            average.reset()
         }
         if (geometryChanged || lastRotation != displayRotation) {
             session.setDisplayGeometry(displayRotation, width, height)
@@ -224,7 +226,22 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
      * distance is still jumping about.
      */
     protected fun findSurface(frame: Frame, view: View): Found? {
+        val found = findNow(frame, view)
+        if (found == null) {
+            average.reset()
+            return null
+        }
+        val steadied = average.add(view.center, found.pose.position())
         if (!trust.isSteady) return null
+        // A flat surface is already steady, and its anchor is best tied to it.
+        if (found.hit?.trackable is Plane) return found
+        return Found(Pose(steadied.toArray(), found.pose.rotationQuaternion), found.hit)
+    }
+
+    /** A surface is in view, but how far away it is still jumps about. */
+    protected val isUnsteady get() = nearestMetres != null && !trust.isSteady
+
+    private fun findNow(frame: Frame, view: View): Found? {
         val hits = surfaces(frame)
         val nearest = hits.firstOrNull()
         edgeMetres?.let { metres ->
@@ -240,7 +257,8 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     /** A spot to measure from. [hit] is null at an edge. */
     protected class Found(val pose: Pose, val hit: HitResult?)
 
-    protected fun Found.createAnchor(): Anchor? = hit?.createAnchor() ?: session?.createAnchor(pose)
+    protected fun Found.createAnchor(): Anchor? =
+        if (hit?.trackable is Plane) hit.createAnchor() else session?.createAnchor(pose)
 
     /** Distances on opposite sides of the centre, about where the aim ring is drawn. */
     private fun distancesAround(frame: Frame): List<Pair<Float?, Float?>> {

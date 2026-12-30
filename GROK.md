@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.14, read this first
+## Status: version 1.15, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.12 is on the `main` branch. 1.13 and 1.14 are on `claude/android-app`, waiting for the user's approval. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.12 is on the `main` branch. 1.13 to 1.15 are on `claude/android-app`, waiting for the user's approval. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -54,7 +54,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 11. A room's shape uses metres: x to the right and y down on the plan, seen from above.
 12. In Room mode, aim is not carried through a wall to the floor behind it. The phone seeing something more than 1 m above the floor, nearer than that floor point, counts as a wall.
 13. Everything on the GL thread is in uncorrected AR metres. `ArActivity.scale` is applied only where a length is shown, or a room saved. Never scale twice.
-14. ARCore can report TRACKING while its idea of the room is wrong. `TrustCheck` refuses to measure when AR's up and the gravity sensor differ by over 3 degrees for half a second, or when the phone has moved less than 5% of the distance to the target (at most 40 cm). `findSurface` gives nothing while the distance jumps by over 25%.
+14. ARCore can report TRACKING while its idea of the room is wrong. `TrustCheck` refuses to measure when AR's up and the gravity sensor differ by over 3 degrees for half a second, or when the phone has moved less than 20% of the distance to the target (at most 60 cm). `findSurface` gives nothing while the distance jumps by over 10%. A finished length keeps the reading from the moment of the lock (`LockedLength`), as AR goes on moving its anchors.
 15. Text the user sees goes in `strings.xml`.
 16. Give complete files, not fragments.
 
@@ -107,7 +107,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 
 ## Known limits
 
-- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 16 in (40 cm) away. The app refuses anything closer than 38 cm, as the user reported 39 cm as the closest. Later readings from about 11 to 14 in were mostly good, so that limit may be too strict.
+- Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 12 in (30 cm) away. The app refuses anything closer than 25 cm (10 in).
 - Dark, glossy or very plain things, such as a switched-off screen, may not be seen at all, or may be placed at the wrong distance. A sticky note or a piece of tape on the spot helps. The edge check cannot help there.
 - Height mode is for upright things. On something that leans back, looking down at it makes the reading too big. Use Length there.
 - Calibration corrects the phone's sense of scale, and nothing else. That can shift a little each time the app is opened, so check it against a tape now and then.
@@ -142,6 +142,7 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `Calibration.kt` | The correction factor and its limits |
 | `Snapshot.kt` | Making and saving the picture of a measurement |
 | `TrustCheck.kt` | Refusing to measure when AR's position cannot be trusted |
+| `AimAverage.kt` | Averaging the distance to a point, and keeping a finished length from changing |
 | `CloseCheck.kt` | Refusing to measure from too close |
 | `EdgeCheck.kt` | Choosing the object, not the background, at an edge |
 | `Geometry.kt` | Points, lines of sight, projection, label placement |

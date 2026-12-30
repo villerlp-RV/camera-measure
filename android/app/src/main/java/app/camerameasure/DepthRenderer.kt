@@ -108,8 +108,9 @@ class DepthRenderer(
     private fun findFlat(frame: Frame, view: View): Pose? {
         val eye = view.center.origin
         // An edge does not say which way its surface faces.
-        val hit = findSurface(frame, view)?.hit ?: return null
-        val at = hit.hitPose.position()
+        val found = findSurface(frame, view)
+        val hit = found?.hit ?: return null
+        val at = found.pose.position()
         val normal = if (hit.trackable is Plane) {
             val up = hit.hitPose.yAxis.let { Vec3(it[0], it[1], it[2]) }
             if (up.dot(eye - at) < 0) Vec3(-up.x, -up.y, -up.z) else up

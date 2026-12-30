@@ -33,6 +33,8 @@ class TapeActivity : ArActivity() {
         showState()
     }
 
+    override val captureNote get() = R.string.hint_doubtful.takeIf { state.done && state.doubtful }
+
     override fun onAimTapped() {
         if (!state.aiming || state.done) return
         tick()

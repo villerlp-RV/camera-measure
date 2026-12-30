@@ -61,10 +61,10 @@ class TrustCheck {
     companion object {
         const val MAX_TILT = 3f
         private const val TILT_NANOS = 500_000_000L
-        private const val STEP = 0.05f
-        private const val MAX_STEP = 0.4f
+        private const val STEP = 0.2f
+        private const val MAX_STEP = 0.6f
         private const val FRAMES = 8
-        private const val SPREAD = 1.25f
+        private const val SPREAD = 1.1f
 
         fun degreesFromUp(v: Vec3): Float {
             val length = sqrt(v.dot(v))

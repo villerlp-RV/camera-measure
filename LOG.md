@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 30, 2026, version 1.14.
+Last updated: December 30, 2026, version 1.15.
 
 ## Open now
 
@@ -18,7 +18,7 @@ Last updated: December 30, 2026, version 1.14.
 | Length accuracy is not proven | About 12 in, 3 ft and 6 to 7 ft, three times each, against a tape (T1) |
 | Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
-| Fixes F4, F5, F6, F8, F9, F10, F11 and F12 have not been seen working on a phone | Repeat each case on the current version |
+| Fixes F4, F5, F6, F8, F9, F10, F11, F12 and F13 have not been seen working on a phone | Repeat each case on the current version |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate and the mode drop-down have not been confirmed on a phone | Try each one |
 
@@ -52,6 +52,9 @@ Last updated: December 30, 2026, version 1.14.
 | 1.12 | Object mode refuses a second corner that is behind the first | No |
 | 1.13 | Pit mode: a dial in the top right corner that follows the depth, and is kept in saved pictures | No |
 | 1.14 | The too-close check also works on phones that do not report real focus distances, and the closest distance is raised from 20 to 38 cm | No |
+| 1.15 | A finished length no longer changes, and says so if AR later moves its points | No |
+| 1.15 | The distance to each point is averaged over about half a second in Length, and for the first point in Height, Pit and Depth | No |
+| 1.15 | Asks for about four times more movement before measuring, accepts a distance only when it varies by under 10%, and allows measuring from 25 cm (10 in) | No |
 
 ## Failures
 
@@ -69,6 +72,7 @@ Last updated: December 30, 2026, version 1.14.
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
 | F11 | 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
 | F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone. The user reported 39 cm as the closest, so the limit went up from 20 to 38 cm | Fixed, not confirmed. The cause is inferred, as the AR details were not showing. Pictures saved 8 minutes later came from 1.11, so this probably did too |
+| F13 | 1.11 | The reading in Length mode changed as the phone was pulled back | The length was worked out again on every frame, from two points that AR moves as its map improves. A big change means that AR had not judged the distance well when the points were locked. R17 and R18 fit that | 1.15 keeps the reading from the moment of the lock, warns when AR has moved the points by over 3%, and asks for more movement first | Fixed, not confirmed. That the user meant a finished reading is assumed |
 
 ## Readings
 
@@ -124,6 +128,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T11 | Height: the wall from F10, after stepping side to side, with a tape. Show the AR details and note the tilt | |
 | T12 | Pit: the dial while aiming at the bottom. The hand should follow the depth and match the figure below | |
 | T13 | Length: the ruler from F12 at the same distance, with AR details showing. It should refuse. Then 12 in on the same ruler from about 18 in away | |
+| T14 | Length: lock both ends of the ruler, then pull the phone back. The reading should stay the same. Note if the warning shows | |
 
 ## Decisions
 
@@ -136,13 +141,14 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | Modes can be changed only before a point is placed | A stray tap could lose a measurement |
 | The depth dial shows the same reading as the figures | It is easier to follow at a glance, but it is no more accurate than the camera. It cannot stand in for a machinist's dial indicator |
 | Refuse anything closer than 38 cm, and tell people 16 in (40 cm) | The user reported that 39 cm is the closest |
+| Refuse anything closer than 25 cm, and tell people 12 in (30 cm). This replaces the 38 cm limit | R9 to R16, from about 11 to 14 in away, were mostly good |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
 
 ## Tips that work
 
 - Before the first point, step from side to side. Turning the phone on the spot does not let it judge distance.
 - Put tape or a sticky note on dark, shiny or plain things and aim at that.
-- Stay at least 16 in away and move the phone slowly.
+- Stay at least 12 in away and move the phone slowly.
 - Use Length, not Height, on something that leans.
 - Use a ruler or caliper for anything under a few inches.
 

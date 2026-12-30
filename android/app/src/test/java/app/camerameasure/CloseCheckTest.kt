@@ -16,8 +16,8 @@ class CloseCheckTest {
         assertTrue(CloseCheck.isTooClose(focus = 0.5f, surface = 1.5f))
 
     @Test fun normalDistancesAreFine() {
-        assertFalse(CloseCheck.isTooClose(focus = 0.39f, surface = 0.39f))
-        assertTrue(CloseCheck.isTooClose(focus = null, surface = 0.35f))
+        assertFalse(CloseCheck.isTooClose(focus = 0.28f, surface = 0.28f))
+        assertTrue(CloseCheck.isTooClose(focus = null, surface = 0.22f))
         assertFalse(CloseCheck.isTooClose(focus = 1.2f, surface = 4f))
         assertFalse(CloseCheck.isTooClose(focus = null, surface = 0.5f))
         assertFalse(CloseCheck.isTooClose(focus = null, surface = null))

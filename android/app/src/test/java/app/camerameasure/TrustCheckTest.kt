@@ -40,12 +40,14 @@ class TrustCheckTest {
         check.update(ORIGIN, null, 3f, 1)
         assertTrue(check.needsStep(3f))
         check.update(Vec3(0.2f, 0f, 0f), null, 3f, 2)
-        assertFalse(check.needsStep(3f))
-        assertTrue(check.needsStep(16f))
+        assertFalse(check.needsStep(0.6f))
+        assertTrue(check.needsStep(3f))
+        check.update(Vec3(0.65f, 0f, 0f), null, 3f, 2)
+        assertFalse(check.needsStep(16f))
         assertFalse(check.needsStep(null))
         // Coming back does not undo it.
         check.update(ORIGIN, null, 3f, 3)
-        assertEquals(0.2f, check.moved, 1e-6f)
+        assertEquals(0.65f, check.moved, 1e-6f)
     }
 
     @Test fun aJumpingDistanceIsNotSteady() {
@@ -56,6 +58,11 @@ class TrustCheckTest {
         assertFalse(check.isSteady)
         for (i in 10..17) check.update(ORIGIN, null, 3f, i.toLong())
         assertTrue(check.isSteady)
+    }
+
+    @Test fun aSpotThatJumpsByASeventhIsNotSteady() {
+        for (i in 1..8) check.update(ORIGIN, null, if (i < 5) 0.3f else 0.345f, i.toLong())
+        assertFalse(check.isSteady)
     }
 
     @Test fun aNewSessionStartsAfresh() {
