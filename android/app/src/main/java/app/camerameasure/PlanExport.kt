@@ -8,8 +8,12 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.core.content.FileProvider
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import java.io.File
 
 /** Makes a one-page sheet with the plan, 3D view and figures, as a PDF or a picture. */
@@ -36,7 +40,18 @@ class PlanExport(private val context: Context) {
         text.isFakeBoldText = true
         canvas.drawText(room.name, MARGIN, 58f, text)
 
-        PlanDrawing(PlanColors.PAPER, 1f).draw(canvas, room, RectF(MARGIN, 76f, WIDTH - MARGIN, 470f), unit)
+        val about = listOf(context.dateTime(room.createdAt), room.description).filter { it.isNotBlank() }.joinToString("\n")
+        val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = PlanColors.PAPER.wall
+            textSize = 11f
+        }
+        val lines = StaticLayout.Builder.obtain(about, 0, about.length, small, (WIDTH - 2 * MARGIN).toInt())
+            .setMaxLines(4)
+            .setEllipsize(TextUtils.TruncateAt.END)
+            .build()
+        canvas.withTranslation(MARGIN, 66f) { lines.draw(this) }
+
+        PlanDrawing(PlanColors.PAPER, 1f).draw(canvas, room, RectF(MARGIN, 72f + lines.height, WIDTH - MARGIN, 470f), unit)
         SolidDrawing(PlanColors.PAPER, 0.8f)
             .draw(canvas, room, RectF(WIDTH / 2f + 10, 500f, WIDTH - MARGIN, 760f), 0.6f, 0.7f)
 

@@ -41,6 +41,19 @@
                 android:text="@string/units" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/time"
+            style="@style/Body"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/description"
+            style="@style/Body"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/text" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -116,7 +129,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="@string/rename" />
+                android:text="@string/edit" />
 
             <Button
                 android:id="@+id/delete"

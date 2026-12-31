@@ -3,8 +3,10 @@ package app.camerameasure
 import android.app.AlertDialog
 import android.os.Bundle
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.view.isVisible
 import app.camerameasure.databinding.ActivityPlanBinding
 import app.camerameasure.databinding.FigureRowBinding
 import java.io.File
@@ -55,6 +57,9 @@ class PlanActivity : ComponentActivity() {
 
     private fun showRoom() {
         binding.name.text = room.name
+        binding.time.text = dateTime(room.createdAt)
+        binding.description.text = room.description
+        binding.description.isVisible = room.description.isNotBlank()
         binding.drawing.room = room
         binding.drawing.unit = unit
         binding.figures.removeAllViews()
@@ -77,19 +82,27 @@ class PlanActivity : ComponentActivity() {
             setSingleLine()
             setSelectAllOnFocus(true)
         }
+        val description = descriptionBox(room.description)
+        val margin = (20 * resources.displayMetrics.density).toInt()
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(margin, margin / 2, margin, 0)
+            addView(input)
+            addView(description)
+        }
         AlertDialog.Builder(this)
-            .setTitle(R.string.rename)
-            .setView(input)
-            .setPositiveButton(R.string.rename) { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isNotEmpty()) rename(name)
+            .setTitle(R.string.edit_room)
+            .setView(fields)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val name = input.text.toString().trim().ifEmpty { room.name }
+                change(name, description.text.toString().trim())
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun rename(name: String) {
-        val renamed = room.copy(name = name)
+    internal fun change(name: String, description: String) {
+        val renamed = room.copy(name = name, description = description)
         try {
             store.save(renamed)
             room = renamed

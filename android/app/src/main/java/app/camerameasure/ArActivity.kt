@@ -21,7 +21,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.view.HapticFeedbackConstants
 import android.view.PixelCopy
 import android.view.View
@@ -230,12 +229,8 @@ abstract class ArActivity : ComponentActivity() {
             binding.details.text.toString().takeIf { binding.details.isVisible },
             captureNote?.let(::getString),
         )
-        val date = DateUtils.formatDateTime(
-            this, time,
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME,
-        )
         val small = listOfNotNull(
-            getString(R.string.capture_footer, date, versionName()),
+            getString(R.string.capture_footer, dateTime(time), versionName()),
             Calibration.describe(scale)?.let { getString(R.string.calibrated, it) },
             binding.diagnostics.text.toString().takeIf { binding.diagnostics.isVisible && it.isNotBlank() },
         )
@@ -255,7 +250,12 @@ abstract class ArActivity : ComponentActivity() {
         val camera = createBitmap(surface.width, surface.height)
         PixelCopy.request(surface, camera, { result ->
             if (result == PixelCopy.SUCCESS) {
-                thread { save(camera, labels, caption, time) }
+                // Taken first and described after, so that the phone need not be held still.
+                Canvas(camera).drawBitmap(labels, 0f, 0f, null)
+                if (isFinishing) return@request
+                askForDescription(R.string.describe, "", onCancel = { captured(null) }) { text ->
+                    thread { save(camera, caption.copy(description = text), time) }
+                }
             } else {
                 captured(R.string.capture_failed)
             }
@@ -269,10 +269,13 @@ abstract class ArActivity : ComponentActivity() {
         if (dial.isVisible) canvas.withTranslation(dial.x, dial.y) { dial.drawSettled(this) }
     }
 
-    private fun save(camera: Bitmap, labels: Bitmap, caption: Snapshot.Caption, time: Long) {
+    private fun save(scene: Bitmap, caption: Snapshot.Caption, time: Long) {
         val snapshot = Snapshot(applicationContext)
         try {
-            val picture = snapshot.compose(camera, labels, caption)
+            val picture = snapshot.compose(scene, null, caption)
+            MeasurementStore(applicationContext).save(
+                caption.run { Measurement(time.toString(), time, description, title, details, small) }, scene,
+            )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 snapshot.saveToGallery(picture, time)
                 runOnUiThread { captured(R.string.capture_saved) }

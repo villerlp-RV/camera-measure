@@ -22,10 +22,10 @@ import java.io.IOException
 class Snapshot(private val context: Context) {
 
     /** [small] is the date, the app version and, when they are showing, the AR details. */
-    data class Caption(val title: String, val details: String, val small: String)
+    data class Caption(val title: String, val details: String, val small: String, val description: String = "")
 
-    /** [labels] is drawn over [camera], which is the same size. */
-    fun compose(camera: Bitmap, labels: Bitmap, caption: Caption): Bitmap {
+    /** [labels], if any, is drawn over [camera], which is the same size. */
+    fun compose(camera: Bitmap, labels: Bitmap?, caption: Caption): Bitmap {
         val density = context.resources.displayMetrics.density
         val margin = 20 * density
         val width = (camera.width - 2 * margin).toInt()
@@ -39,6 +39,7 @@ class Snapshot(private val context: Context) {
         val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         val rows = listOfNotNull(
             layout(caption.title, 26f, R.color.green, medium),
+            caption.description.takeIf { it.isNotBlank() }?.let { layout(it, 18f, R.color.text, medium) },
             caption.details.takeIf { it.isNotBlank() }?.let { layout(it, 16f, R.color.text, Typeface.DEFAULT) },
             layout(caption.small, 12f, R.color.text_soft, Typeface.DEFAULT),
         )
@@ -48,7 +49,7 @@ class Snapshot(private val context: Context) {
         val canvas = Canvas(picture)
         canvas.drawColor(context.getColor(R.color.ink))
         canvas.drawBitmap(camera, 0f, 0f, null)
-        canvas.drawBitmap(labels, 0f, 0f, null)
+        if (labels != null) canvas.drawBitmap(labels, 0f, 0f, null)
         var y = camera.height + margin
         for (row in rows) {
             canvas.withTranslation(margin, y) { row.draw(this) }

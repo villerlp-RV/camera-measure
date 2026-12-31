@@ -58,6 +58,9 @@
         <activity
             android:name=".PlanActivity"
             android:exported="false" />
+        <activity
+            android:name=".MeasurementActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

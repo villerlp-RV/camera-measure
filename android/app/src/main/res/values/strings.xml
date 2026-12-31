@@ -85,14 +85,13 @@
     <string name="share_pdf">Share PDF</string>
     <string name="share_picture">Share picture</string>
     <string name="share_failed">The file could not be made. Free some space on the phone and try again.</string>
-    <string name="rename">Rename</string>
+    <string name="edit">Edit</string>
+    <string name="edit_room">Name and description</string>
     <string name="delete">Delete</string>
     <string name="delete_title">Delete %1$s?</string>
     <string name="delete_message">This cannot be undone.</string>
     <string name="sheet_note">Measured with a phone camera. Check with a tape measure before ordering or cutting. Wall area leaves out doors and windows.</string>
 
-    <string name="object_title">Measure an object</string>
-    <string name="object_body">Get the width, depth and height of a box, cooler or piece of furniture.</string>
     <string name="box_find_surface">Point at the surface the object stands on and move the phone slowly from side to side.</string>
     <string name="box_first">Stand in front of the object. Aim at a front corner where it meets the surface, then tap.</string>
     <string name="box_width">Aim at the other front corner at the bottom, then tap.</string>
@@ -106,8 +105,6 @@
     <string name="set_width">Set width</string>
     <string name="set_depth">Set depth</string>
 
-    <string name="pit_title">Measure a pit</string>
-    <string name="pit_body">Get the length, width, depth and volume of a pit, trench or hole.</string>
     <string name="pit_find_ground">Stay back from the edge. Point at the ground beside the pit and move the phone slowly from side to side.</string>
     <string name="pit_ground">Stay back from the edge. Aim at one corner of the pit at ground level, then tap.</string>
     <string name="pit_find_bottom">Aim at the bottom of the pit and move the phone slowly from side to side.</string>
@@ -133,8 +130,6 @@
     <string name="diagnostics">Version %1$s, AR %2$s\nSurfaces %3$d, aim %4$s %5$s\nFocus %6$s, tilt %7$s, moved %8$s\nAutofocus %9$s, depth %10$s</string>
 
     <string name="mode_height">Height</string>
-    <string name="height_title">Measure a height</string>
-    <string name="height_body">Lock a base point, then read straight up to the top of a wall, door or post.</string>
     <string name="height_find_base">Point at the floor below what you are measuring and move the phone slowly from side to side.</string>
     <string name="height_base">Aim at the floor directly below the top you want, then tap.</string>
     <string name="height_top">The base is locked. Aim at the top, then tap.</string>
@@ -143,8 +138,6 @@
     <string name="set_base">Set base</string>
 
     <string name="mode_depth">Depth</string>
-    <string name="depth_title">Measure depth from a surface</string>
-    <string name="depth_body">See how far a spot is in or out from a wall, panel, floor or any other flat surface.</string>
     <string name="depth_find_surface">Aim at a flat part of the surface and move the phone slowly from side to side.</string>
     <string name="depth_surface">Aim at the flat surface to measure from, then tap.</string>
     <string name="depth_find_spot">The surface is locked. Aim at the second spot and move the phone slowly.</string>
@@ -155,7 +148,7 @@
     <string name="set_surface">Set surface</string>
     <string name="version">Version %1$s</string>
     <string name="capture">Save a picture of this measurement</string>
-    <string name="capture_saved">Picture saved to your gallery, in Camera Measure.</string>
+    <string name="capture_saved">Saved in the app, and in your gallery under Camera Measure.</string>
     <string name="capture_failed">The picture could not be saved. Try again.</string>
     <string name="capture_footer">%1$s, Camera Measure %2$s</string>
     <string name="calibrate">Calibrate</string>
@@ -168,4 +161,20 @@
     <string name="calibrate_done">Calibrated. All readings now use this.</string>
     <string name="calibrate_reset">Reset (%1$s)</string>
     <string name="mode_choose">Measuring mode: %1$s</string>
+    <string name="save">Save</string>
+    <string name="describe">Add a description</string>
+    <string name="description_hint">Such as what and where it is. You can leave this empty.</string>
+    <string name="edit_description">Edit description</string>
+    <string name="no_description">No description</string>
+    <string name="saved_measurements">Saved measurements</string>
+    <string name="no_measurements">Tap the camera button while measuring to keep a measurement here.</string>
+    <string name="measurement_picture">Picture of the measurement</string>
+    <string name="save_failed_measurement">The description could not be saved. Free some space on the phone and try again.</string>
+    <string name="delete_measurement">Delete this measurement?</string>
+    <string name="delete_measurement_message">The copy in your gallery stays. This cannot be undone.</string>
+    <string name="home_tip">For the best reading, move the phone from side to side first.</string>
+    <string name="tile_height">Straight up a wall, door or post</string>
+    <string name="tile_object">Size of a box, cooler or furniture</string>
+    <string name="tile_pit">Depth and volume of a hole in the ground</string>
+    <string name="tile_depth">How far in or out from a flat surface</string>
 </resources>

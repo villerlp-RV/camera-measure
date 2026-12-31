@@ -2,10 +2,10 @@ package app.camerameasure
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
 import androidx.core.view.isVisible
 import app.camerameasure.databinding.ActivityMainBinding
+import app.camerameasure.databinding.MeasurementRowBinding
 import app.camerameasure.databinding.RoomRowBinding
 
 /** The start screen: choose what to measure, or open a saved room. */
@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
         val version = getString(R.string.version, versionName())
         val calibrated = Calibration.describe(Calibration.get(this))?.let { getString(R.string.calibrated, it) }
         binding.version.text = listOfNotNull(version, calibrated).joinToString("\n")
+        showMeasurements()
         val unit = UnitSetting.get(this)
         val rooms = RoomStore(this).all()
         binding.empty.isVisible = rooms.isEmpty()
@@ -40,11 +41,33 @@ class MainActivity : ComponentActivity() {
             row.details.text = getString(
                 R.string.room_details,
                 unit.formatArea(room.floorArea),
-                DateUtils.formatDateTime(this, room.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH),
+                dateTime(room.createdAt),
             )
             row.thumbnail.room = room
             row.root.setOnClickListener {
                 startActivity(Intent(this, PlanActivity::class.java).putExtra(PlanActivity.EXTRA_ROOM, room.id))
+            }
+        }
+    }
+
+    private fun showMeasurements() {
+        val store = MeasurementStore(this)
+        val measurements = store.all()
+        binding.noMeasurements.isVisible = measurements.isEmpty()
+        binding.measurements.removeAllViews()
+        for (measurement in measurements) {
+            val row = MeasurementRowBinding.inflate(layoutInflater, binding.measurements, true)
+            val time = dateTime(measurement.createdAt)
+            // The description leads when there is one, as that is what people look for.
+            val described = measurement.description.isNotBlank()
+            row.name.text = if (described) measurement.description else measurement.title
+            row.details.text = if (described) "${measurement.title}\n$time" else time
+            row.thumbnail.setImageBitmap(store.thumbnail(measurement.id))
+            row.root.setOnClickListener {
+                startActivity(
+                    Intent(this, MeasurementActivity::class.java)
+                        .putExtra(MeasurementActivity.EXTRA_MEASUREMENT, measurement.id),
+                )
             }
         }
     }

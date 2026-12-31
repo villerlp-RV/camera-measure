@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.15, read this first
+## Status: version 1.16, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.12 is on the `main` branch. 1.13 to 1.15 are on `claude/android-app`, waiting for the user's approval. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.12 is on the `main` branch. 1.13 to 1.16 are on `claude/android-app`, waiting for the user's approval. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -20,7 +20,8 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 - **Measure a pit.** Mark two corners along one edge of a pit, trench or hole, then the opposite edge, then a spot at the bottom. The app gives length, width, depth and volume. While the depth is measured, a dial in the top right corner follows it: one turn of the long hand is 1 ft and the small hand counts feet, or 1 m in metric units. It shows the same reading as the figures and is no more accurate. **Depth only** skips the length and width. Volume assumes a rectangle with straight sides and a flat bottom, and is shown in cubic metres, or in cubic feet and cubic yards.
 - **Measure depth from a surface.** The first tap locks any flat surface, such as a wall, panel or floor. The second gives how far a spot is in or out from it, measured square to the surface.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it). The height can also be taken early, by aiming straight up from the corner just marked. After that, add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
-- Rooms are saved on the phone. A plan can be shared as a PDF or a picture.
+- **Saved measurements.** The camera button asks for a description, which can be left empty. The start screen lists what was saved, with its picture, reading, date and time. Opening one shows it larger, to share, edit the description or delete. The figures stay as they were shown, in the unit used then. A changed description does not alter the copy in the gallery.
+- Rooms are saved on the phone, with a name, a description, and the date and time. A plan can be shared as a PDF or a picture.
 - **Calibrate.** In Length mode, measure something at least 2 ft long, tap **Calibrate** and type its real length. Every mode is then corrected by that one factor, which is kept until it is reset. A correction over 10% is refused, as it means a point landed in the wrong place. The start screen and saved pictures say when readings are corrected.
 - **Save a picture.** The camera button at the top right, in every mode, saves the camera view with its lines and labels to the phone's gallery, in an album called Camera Measure. The buttons are left out. A strip below gives the mode, the figures, the date and the app version, plus the AR details if they are showing. On Android 9 and older it opens the share sheet instead, as the gallery would need an extra permission there.
 - Units: cm, mm, m, in, ft.
@@ -68,7 +69,7 @@ The room maths, saving, drawing and screen layouts are covered by tests. On a re
 
 ## Not built yet
 
-Saving objects and pits, pits with sloped sides or odd shapes, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
+Pits with sloped sides or odd shapes, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
 
 ## Phone checklist
 
@@ -137,6 +138,7 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `DialView.kt` | The depth dial in Pit mode |
 | `DepthActivity.kt`, `DepthRenderer.kt`, `DepthCapture.kt` | Depth mode |
 | `RoomActivity.kt`, `RoomRenderer.kt`, `Room.kt` | Room mode and the saved room format |
+| `MeasurementStore.kt`, `MeasurementActivity.kt`, `Describe.kt` | Saved measurements and their descriptions |
 | `RoomStore.kt` | Saved rooms, one JSON file each |
 | `PlanActivity.kt`, `PlanDrawing.kt`, `PlanExport.kt`, `RoomView.kt` | Floor plan, 3D view, PDF and picture |
 | `Calibration.kt` | The correction factor and its limits |

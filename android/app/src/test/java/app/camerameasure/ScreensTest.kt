@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.15", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.16", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -84,6 +84,76 @@ class ScreensTest {
         shot(plan.window.decorView, "plan")
         plan.findViewById<View>(R.id.solid).performClick()
         shot(plan.window.decorView, "plan3d")
+    }
+
+    @Test fun roomKeepsItsDescription() {
+        RoomStore(app).save(room)
+        val intent = Intent(app, PlanActivity::class.java).putExtra(PlanActivity.EXTRA_ROOM, "id1")
+        val plan = Robolectric.buildActivity(PlanActivity::class.java, intent).setup().get()
+        assertEquals(View.GONE, plan.findViewById<View>(R.id.description).visibility)
+        plan.change("Shop", "North wall, before the new door")
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals("North wall, before the new door", RoomStore(app).find("id1")?.description)
+        assertEquals(View.VISIBLE, plan.findViewById<View>(R.id.description).visibility)
+        assertTrue(plan.findViewById<TextView>(R.id.time).text.contains("2023"))
+        assertNothingClipped(plan.window.decorView)
+        shot(plan.window.decorView, "plan-described")
+        PlanExport(app).picture(RoomStore(app).find("id1")!!, LengthUnit.IN)
+            .copyTo(File("build/screens/sheet-described.png"), overwrite = true)
+        // A room saved by an older version has no description.
+        val old = org.json.JSONObject(room.toJson()).apply { remove("description") }.toString()
+        assertEquals(room, Room.fromJson(old))
+    }
+
+    @Test fun measurementIsKeptWithItsDescriptionAndTime() {
+        val store = MeasurementStore(app)
+        val scene = createBitmap(780, 1688).apply { eraseColor(android.graphics.Color.GRAY) }
+        val time = 1_700_000_000_000
+        store.save(Measurement("m1", time, "Tank 4, north flange", "Length  11.5 in", "", "small"), scene)
+        store.save(Measurement("m2", time + 1, "", "Height  80.1 in", "", "small"), scene)
+        assertEquals(listOf("m2", "m1"), store.all().map { it.id })
+        assertEquals(192, store.thumbnail("m1")?.width)
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val rows = home.findViewById<ViewGroup>(R.id.measurements)
+        assertEquals("Height  80.1 in", rows.getChildAt(0).findViewById<TextView>(R.id.name).text.toString())
+        assertEquals("Tank 4, north flange", rows.getChildAt(1).findViewById<TextView>(R.id.name).text.toString())
+        val details = rows.getChildAt(1).findViewById<TextView>(R.id.details).text.toString()
+        assertTrue(details, details.contains("11.5 in") && details.contains("2023") && details.contains(":"))
+        assertNothingClipped(home.window.decorView)
+        val list = home.findViewById<ViewGroup>(android.R.id.content).getChildAt(0) as ViewGroup
+        shot(list.getChildAt(0), "home-list")
+        rows.getChildAt(1).performClick()
+        val opened = shadowOf(home).nextStartedActivity
+        val screen = Robolectric.buildActivity(MeasurementActivity::class.java, opened).setup().get()
+        assertEquals("Tank 4, north flange", screen.findViewById<TextView>(R.id.description).text.toString())
+        screen.findViewById<View>(R.id.edit).performClick()
+        val dialog = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        dialog.findViewById<TextView>(R.id.description).text = " Tank 5 "
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals("Tank 5", store.find("m1")?.description)
+        assertNothingClipped(screen.window.decorView)
+        shot(screen.window.decorView, "measurement")
+        screen.findViewById<View>(R.id.share).performClick()
+        assertTrue(File(app.cacheDir, "shared/measurement.jpg").length() > 5_000)
+        store.delete("m1")
+        assertEquals(listOf("m2"), store.all().map { it.id })
+        assertNull(store.picture("m1"))
+    }
+
+    @Test fun leavingTheDescriptionEmptyOrCancellingWorks() {
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        var saved: String? = null
+        var cancelled = false
+        screen.askForDescription(R.string.describe, "", { cancelled = true }) { saved = it }
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+            .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals("", saved)
+        screen.askForDescription(R.string.describe, "", { cancelled = true }) { saved = it }
+        org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().cancel()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(cancelled)
     }
 
     @Test fun missingRoomClosesThePlan() {
@@ -264,10 +334,10 @@ class ScreensTest {
         val camera = createBitmap(root.width, root.height).apply { eraseColor(android.graphics.Color.GRAY) }
         val labels = createBitmap(root.width, root.height)
         screen.findViewById<View>(R.id.labels).draw(Canvas(labels))
-        val caption = screen.caption(1_700_000_000_000)
+        val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.15"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.16"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)

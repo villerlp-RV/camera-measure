@@ -30,6 +30,7 @@ data class Room(
     val corners: List<Corner>,
     val height: Float,
     val openings: List<Opening> = emptyList(),
+    val description: String = "",
 ) {
     fun wall(index: Int): Pair<Corner, Corner> = corners[index] to corners[(index + 1) % corners.size]
     fun wallLength(index: Int): Float = wall(index).let { (a, b) -> a.distanceTo(b) }
@@ -61,6 +62,7 @@ data class Room(
         .put("id", id)
         .put("name", name)
         .put("createdAt", createdAt)
+        .put("description", description)
         .put("height", height.toDouble())
         .put("corners", JSONArray(corners.map { JSONArray(listOf(it.x.toDouble(), it.y.toDouble())) }))
         .put(
@@ -104,6 +106,8 @@ data class Room(
                         )
                     }
                 },
+                // Rooms saved before 1.16 have none.
+                description = json.optString("description"),
             )
         }
     }

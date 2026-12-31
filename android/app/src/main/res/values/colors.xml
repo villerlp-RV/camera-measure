@@ -9,5 +9,6 @@
     <color name="outline">#33FFFFFF</color>
     <color name="text_soft">#B3FFFFFF</color>
     <color name="card">#1B1B2A</color>
+    <color name="card_green">#1D3A30</color>
     <color name="choice">#1F4ADE80</color>
 </resources>

@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 30, 2026, version 1.15.
+Last updated: December 31, 2026, version 1.16.
 
 ## Open now
 
@@ -55,6 +55,10 @@ Last updated: December 30, 2026, version 1.15.
 | 1.15 | A finished length no longer changes, and says so if AR later moves its points | No |
 | 1.15 | The distance to each point is averaged over about half a second in Length, and for the first point in Height, Pit and Depth | No |
 | 1.15 | Asks for about four times more movement before measuring, accepts a distance only when it varies by under 10%, and allows measuring from 25 cm (10 in) | No |
+| 1.16 | A description can be typed for each saved picture, and is shown on it with the date and time | No |
+| 1.16 | Saved measurements are listed on the start screen, and can be opened, shared, edited and deleted | No |
+| 1.16 | Rooms can have a description too, and show the time as well as the date. Both are on the shared plan | No |
+| 1.16 | New start screen: an icon for each mode, Length first and larger, the rest as tiles | No |
 
 ## Failures
 
@@ -129,6 +133,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T12 | Pit: the dial while aiming at the bottom. The hand should follow the depth and match the figure below | |
 | T13 | Length: the ruler from F12 at the same distance, with AR details showing. It should refuse. Then 12 in on the same ruler from about 18 in away | |
 | T14 | Length: lock both ends of the ruler, then pull the phone back. The reading should stay the same. Note if the warning shows | |
+| T15 | Save a picture with a description. It should show on the picture in the gallery and in the list on the start screen | |
 
 ## Decisions
 
@@ -156,7 +161,6 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 
 - Round objects, such as candles, pipes and buckets: across and height.
 - A small-items mode: lay the item beside a coin or bank card and scale from a photo.
-- Saving objects and pits, not only rooms.
 - Pits with sloped sides or odd shapes.
 - Several rooms in one plan, and moving a corner after saving.
 - Side views of walls, material costs and DWG export.
