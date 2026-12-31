@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.17", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.18", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -337,7 +337,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.17"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.18"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -431,11 +431,29 @@ class ScreensTest {
         shot(screen.window.decorView, "tape-narrow")
     }
 
+    @Test fun floorAreaIsInSquareFeetAndCorrected() {
+        Calibration.set(app, 1.02f)
+        val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
+        repeat(3) { screen.findViewById<View>(R.id.units).performClick() } // Inches.
+        screen.state = RoomState(RoomCapture.Step.HEIGHT, corners = 4, floorArea = 10f, problem = Problem.NONE)
+        screen.showState()
+        // 107.64 ft² before the 2% correction, which counts for both length and width.
+        assertEquals("Floor area 112.0 ft²", screen.findViewById<TextView>(R.id.area).text.toString())
+        screen.state = RoomState(corners = 2, problem = Problem.NONE)
+        screen.showState()
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.area).visibility)
+    }
+
     @Test fun roomScreenFitsAtEveryStep() {
         val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
         for (step in RoomCapture.Step.entries) {
-            screen.state = RoomState(step = step, corners = 4, aiming = true, metres = 2.5f, problem = Problem.NONE)
+            screen.state = RoomState(
+                step = step, corners = 4, aiming = true, metres = 2.5f, floorArea = 9.6f, problem = Problem.NONE,
+            )
             screen.showState()
+            val start = if (step == RoomCapture.Step.CORNERS) "Floor area so far" else "Floor area"
+            assertEquals("$start 9.60 m² (103.3 ft²)", screen.findViewById<TextView>(R.id.area).text.toString())
+            assertTrue(screen.caption(0).details.contains("103.3 ft²"))
             shadowOf(android.os.Looper.getMainLooper()).idle()
             assertNothingClipped(screen.window.decorView)
             shot(screen.window.decorView, "room-${step.name.lowercase()}")

@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 31, 2026, version 1.17.
+Last updated: December 31, 2026, version 1.18.
 
 ## Open now
 
@@ -62,6 +62,7 @@ Last updated: December 31, 2026, version 1.17.
 | 1.17 | Pit gauge log, for corrosion pits in metal: depths typed in from a gauge, with photo, position, note, wall left and a warning below the minimum wall | No |
 | 1.17 | A PDF report of an inspection, on US Letter, with every pit and its photo | No |
 | 1.17 | Every box for a typed length has a button to change its unit, which converts what was typed | No |
+| 1.18 | Room mode shows the floor area live from the third corner on, before the height is set. Areas are always given in square feet, after square metres when the unit is metric | No |
 
 ## Failures
 
@@ -138,6 +139,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T14 | Length: lock both ends of the ruler, then pull the phone back. The reading should stay the same. Note if the warning shows | |
 | T15 | Save a picture with a description. It should show on the picture in the gallery and in the list on the start screen | |
 | T16 | In the pit gauge log, add two pits with photos, then share the PDF report. Photos should be upright and the depths the same as typed | |
+| T17 | Measure a room of known size in Room mode. Compare the square feet shown after the last corner with length times width from a tape | |
 
 ## Decisions
 

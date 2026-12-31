@@ -62,6 +62,12 @@ class RoomActivity : ArActivity() {
         showModes(state.corners == 0)
         binding.hint.setText(state.hint)
         showReading(state.metres)
+        val area = state.floorArea?.let { unit.formatArea(it * scale * scale) }
+        binding.area.isVisible = area != null
+        if (area != null) {
+            binding.area.text =
+                getString(if (step == RoomCapture.Step.CORNERS) R.string.area_so_far else R.string.area_is, area)
+        }
         binding.secondary.isVisible = state.corners > 0
         binding.primary.isEnabled = state.aiming
         binding.primary.setText(

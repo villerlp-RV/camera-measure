@@ -27,6 +27,23 @@ class RoomCaptureTest {
         assertEquals(Placed.YES, tap(0f, 0f, 3f))
     }
 
+    @Test fun floorAreaFollowsTheCorners() {
+        assertNull(capture.floorArea)
+        tap(0f, 0f, 0f)
+        tap(4f, 0f, 0f)
+        assertNull(capture.floorArea)
+        tap(4f, 0f, 3f)
+        assertEquals(6f, capture.floorArea!!, 0.01f)
+        tap(0f, 0f, 3f)
+        assertEquals(12f, capture.floorArea!!, 0.01f)
+        assertEquals("129.2 ft²", LengthUnit.IN.formatArea(capture.floorArea!!))
+        capture.close()
+        assertEquals(12f, capture.floorArea!!, 0.01f)
+        capture.undo()
+        capture.undo()
+        assertEquals(6f, capture.floorArea!!, 0.01f)
+    }
+
     @Test fun wholeRoom() {
         outline()
         // Aim lands on the first corner exactly, though the user is 10 cm off.

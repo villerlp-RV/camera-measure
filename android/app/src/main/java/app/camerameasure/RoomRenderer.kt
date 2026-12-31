@@ -17,6 +17,7 @@ data class RoomState(
     /** Aiming straight up from the last corner, for the height. */
     val rising: Boolean = false,
     val metres: Float? = null,
+    val floorArea: Float? = null,
     val problem: Problem = Problem.STARTING,
 ) {
     val hint: Int
@@ -216,6 +217,7 @@ class RoomRenderer(
                 capture.step == RoomCapture.Step.HEIGHT -> aim.position.y
                 else -> capture.preview(aim)?.width
             },
+            floorArea = capture.floorArea,
             problem = problem,
         )
         if (state == lastState) return

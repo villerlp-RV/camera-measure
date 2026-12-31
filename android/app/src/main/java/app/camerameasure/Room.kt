@@ -176,6 +176,11 @@ class RoomCapture {
     val heightCorner: Corner? get() = heightAfter?.let { mutableCorners.getOrNull(it - 1) }
     val corners: List<Corner> get() = mutableCorners
     val openings: List<Opening> get() = mutableOpenings
+
+    /** Square metres of floor. Before the outline is closed, as if it were closed now. Null while the walls cross. */
+    val floorArea: Float?
+        get() = if (mutableCorners.size < 3 || Polygon.crossesItself(mutableCorners)) null
+        else abs(Polygon.signedArea(mutableCorners))
     var openingStart: Aim.Wall? = null
         private set
 

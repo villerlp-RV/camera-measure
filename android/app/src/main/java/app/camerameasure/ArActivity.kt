@@ -227,6 +227,7 @@ abstract class ArActivity : ComponentActivity() {
         val title = if (metres == null) name else "$name  ${unit.format(metres)}"
         val details = listOfNotNull(
             binding.details.text.toString().takeIf { binding.details.isVisible },
+            binding.area.text.toString().takeIf { binding.area.isVisible },
             captureNote?.let(::getString),
         )
         val small = listOfNotNull(

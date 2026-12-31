@@ -236,4 +236,6 @@
         <item quantity="other">%d pits</item>
     </plurals>
     <string name="change_unit">Unit: %1$s. Tap to change it.</string>
+    <string name="area_is">Floor area %1$s</string>
+    <string name="area_so_far">Floor area so far %1$s</string>
 </resources>

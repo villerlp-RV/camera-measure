@@ -18,10 +18,10 @@ enum class LengthUnit(val label: String, private val perMetre: Double, private v
 
     fun toMetres(value: Float): Float = (value / perMetre).toFloat()
 
-    /** Areas and volumes use whole metres or feet, whatever the length unit. */
+    /** Always in square feet, after square metres when the length unit is metric. */
     fun formatArea(squareMetres: Float): String =
-        if (metric) String.format(Locale.US, "%,.2f m²", squareMetres)
-        else String.format(Locale.US, "%,.1f ft²", squareMetres / FOOT / FOOT)
+        String.format(Locale.US, "%,.1f ft²", squareMetres / FOOT / FOOT)
+            .let { if (metric) String.format(Locale.US, "%,.2f m² (%s)", squareMetres, it) else it }
 
     fun formatVolume(cubicMetres: Float): String =
         if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
