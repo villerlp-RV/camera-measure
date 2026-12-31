@@ -10,13 +10,18 @@ data class HeightState(
     val aiming: Boolean = false,
     val metres: Float? = null,
     val problem: Problem = Problem.STARTING,
+    /** The base looks to be nearer than what is really there. */
+    val doubtful: Boolean = false,
+    val unsteady: Boolean = false,
 ) {
     val hint: Int
         get() = when {
             problem != Problem.NONE -> problem.hint
+            doubtful -> R.string.height_doubtful
             step == HeightCapture.Step.DONE -> R.string.height_done
             step == HeightCapture.Step.TOP -> if (aiming) R.string.height_top else R.string.height_step_back
-            else -> if (aiming) R.string.height_base else R.string.height_find_base
+            aiming -> R.string.height_base
+            else -> if (unsteady) R.string.hint_unsteady else R.string.height_find_base
         }
 }
 
@@ -28,6 +33,7 @@ class HeightRenderer(
 ) : ArRenderer(density, onLabels) {
 
     private val capture = HeightCapture()
+    private val check = BaseCheck()
     private var base: Anchor? = null
     private var hit: Found? = null
     private var aim: HeightCapture.Aim? = null
@@ -56,6 +62,7 @@ class HeightRenderer(
 
     private fun release() {
         capture.reset()
+        check.reset()
         base?.detach()
         base = null
         aim = null
@@ -72,6 +79,8 @@ class HeightRenderer(
         val pose = base?.pose
         val labels = mutableListOf<LineLabel>()
         if (pose != null) {
+            val at = pose.position()
+            view.projector.point(at)?.let { check.update(view.center.origin.distanceTo(at), distanceSeen(frame, it)) }
             for (edge in capture.edges(aim)) {
                 val line = view.projector.line(pose.apply(edge.from), pose.apply(edge.to)) ?: continue
                 if (edge.labelled) {
@@ -86,12 +95,12 @@ class HeightRenderer(
         }
         val aiming = if (pose == null) hit != null else aim != null
         if (capture.step != HeightCapture.Step.DONE) drawAim(aiming)
-        publish(HeightState(capture.step, aiming, capture.height ?: aim?.top?.y, Problem.NONE))
+        publish(HeightState(capture.step, aiming, capture.height ?: aim?.top?.y, Problem.NONE, check.isDoubtful, isUnsteady))
         return labels
     }
 
     override fun onNotTracking(problem: Problem) =
-        publish(HeightState(capture.step, metres = capture.height, problem = problem))
+        publish(HeightState(capture.step, metres = capture.height, problem = problem, doubtful = check.isDoubtful))
 
     private fun updateAim(frame: Frame, view: View) {
         val pose = base?.pose

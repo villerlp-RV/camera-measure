@@ -29,6 +29,9 @@ class HeightActivity : ArActivity() {
         showState()
     }
 
+    override val captureNote get() =
+        R.string.height_doubtful.takeIf { state.step == HeightCapture.Step.DONE && state.doubtful }
+
     override fun onAimTapped() {
         if (!state.aiming || state.step == HeightCapture.Step.DONE) return
         tick()

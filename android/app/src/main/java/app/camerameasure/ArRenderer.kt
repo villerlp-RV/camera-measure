@@ -83,6 +83,12 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     private var nearestMetres: Float? = null
     private var edgeMetres: Float? = null
 
+    /** The furthest thing AR reports under the centre. When AR is unsure, this asks for enough movement. */
+    private var furthestMetres: Float? = null
+
+    /** A flat surface and the phone's own depth do not agree about the centre. */
+    private var isUnclear = false
+
     /** Called a few times a second on the GL thread while set. */
     @Volatile var onDiagnostics: ((Diagnostics) -> Unit)? = null
     private var diagnosedAt = 0L
@@ -165,6 +171,9 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
 
         val camera = frame.camera
         val tracking = camera.trackingState == TrackingState.TRACKING
+        val under = if (tracking) hits(frame, width / 2f, height / 2f) else emptyList()
+        isUnclear = judge(under) == StretchedSurface.Verdict.UNCLEAR
+        furthestMetres = under.lastOrNull()?.distance
         nearestMetres = if (tracking) surfaces(frame).firstOrNull()?.distance else null
         edgeMetres = if (tracking) EdgeCheck.nearer(nearestMetres, distancesAround(frame)) else null
         if (tracking) {
@@ -184,7 +193,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
             lose(Problem.TILTED)
             return
         }
-        if (isMeasuring && trust.needsStep(edgeMetres ?: nearestMetres)) {
+        if (isMeasuring && trust.needsStep(edgeMetres ?: furthestMetres)) {
             lose(Problem.NEEDS_STEP)
             return
         }
@@ -213,11 +222,30 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
     }
 
     /** Every real surface under a spot on the screen, the centre unless given, nearest first. */
-    protected fun surfaces(frame: Frame, x: Float = width / 2f, y: Float = height / 2f): List<HitResult> = try {
+    protected fun surfaces(frame: Frame, x: Float = width / 2f, y: Float = height / 2f): List<HitResult> {
+        val hits = hits(frame, x, y)
+        if (judge(hits) != StretchedSurface.Verdict.SEEN_THROUGH) return hits
+        val depth = hits.first { it.trackable is DepthPoint }.distance
+        return hits.filterNot { it.trackable is Plane && it.distance < depth && !StretchedSurface.agrees(it.distance, depth) }
+    }
+
+    /** How far the phone sees at a spot on the screen, by its own depth where it has any. */
+    protected fun distanceSeen(frame: Frame, at: ScreenPoint): Float? {
+        if (at.x < 0f || at.y < 0f || at.x >= width || at.y >= height) return null
+        val hits = hits(frame, at.x, at.y)
+        return (hits.firstOrNull { it.trackable is DepthPoint } ?: hits.firstOrNull())?.distance
+    }
+
+    private fun hits(frame: Frame, x: Float, y: Float): List<HitResult> = try {
         frame.hitTest(x, y).filter { it.isOnSurface() }
     } catch (_: NotYetAvailableException) {
         emptyList()
     }
+
+    private fun judge(hits: List<HitResult>) = StretchedSurface.judge(
+        hits.filter { it.trackable is Plane }.map { it.distance },
+        hits.firstOrNull { it.trackable is DepthPoint }?.distance,
+    )
 
     /**
      * The nearest real surface under the centre. A flat surface wins over raw
@@ -232,14 +260,14 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
             return null
         }
         val steadied = average.add(view.center, found.pose.position())
-        if (!trust.isSteady) return null
+        if (!trust.isSteady || isUnclear) return null
         // A flat surface is already steady, and its anchor is best tied to it.
         if (found.hit?.trackable is Plane) return found
         return Found(Pose(steadied.toArray(), found.pose.rotationQuaternion), found.hit)
     }
 
     /** A surface is in view, but how far away it is still jumps about. */
-    protected val isUnsteady get() = nearestMetres != null && !trust.isSteady
+    protected val isUnsteady get() = nearestMetres != null && (!trust.isSteady || isUnclear)
 
     private fun findNow(frame: Frame, view: View): Found? {
         val hits = surfaces(frame)
@@ -330,6 +358,7 @@ abstract class ArRenderer(protected val density: Float, private val onLabels: (L
                     .count { it.trackingState == TrackingState.TRACKING && it.subsumedBy == null },
                 hit = when {
                     edgeMetres != null -> "edge"
+                    isUnclear -> "unclear"
                     hit == null -> "none"
                     hit.trackable is Plane -> "plane"
                     hit.trackable is DepthPoint -> "depth"

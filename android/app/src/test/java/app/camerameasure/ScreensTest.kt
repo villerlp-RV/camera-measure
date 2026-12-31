@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.18", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.19", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -302,6 +302,14 @@ class ScreensTest {
             assertEquals(!start, screen.findViewById<View>(R.id.secondary).visibility == View.VISIBLE)
             shot(screen.window.decorView, "height-${step.name.lowercase()}")
         }
+        assertEquals("", screen.caption(0).details)
+        screen.state = HeightState(HeightCapture.Step.DONE, false, 0.9f, Problem.NONE, doubtful = true)
+        screen.showState()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertNothingClipped(screen.window.decorView)
+        assertEquals(app.getString(R.string.height_doubtful), screen.caption(0).details)
+        shot(screen.window.decorView, "height-doubtful")
+        assertEquals(R.string.hint_unsteady, HeightState(problem = Problem.NONE, unsteady = true).hint)
     }
 
     @Test fun reasonsForNoReadingFit() {
@@ -337,7 +345,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.18"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.19"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)

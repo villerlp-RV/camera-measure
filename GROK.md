@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.18, read this first
+## Status: version 1.19, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.18 is on the `main` branch. 1.17 adds the pit gauge log, and a unit button on every typed length. 1.18 shows a room's floor area live, always in square feet. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.18 is on the `main` branch. 1.19 is on `claude/android-app`, waiting for the user's approval. It stops points landing on a flat surface that AR has stretched past its edge, and warns when a height's base is too near. 1.17 adds the pit gauge log, and a unit button on every typed length. 1.18 shows a room's floor area live, always in square feet. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -106,6 +106,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 | 12-inch ruler, about 2 ft away, Length mode in 1.11, two tries | 11.5 and 11.2 in | 12 in between its end marks | Low by 0.5 and 0.8 in, and the points appear up to 0.75 in past the marks. AR probably judged them 10 to 15% too near, perhaps after too little movement |
 | Laptop screen, Height mode, points on the bare screen | 10.9 in | about 8.6 in between the markers, from a ruler photo | About 2.3 in too much |
 | Same screen, Height mode, points on sticky notes | 9.6 in | about 9.1 in between the markers, from a ruler photo | About 0.5 in too much. The lid's lean could account for that. The bare, glossy screen was probably the main cause of the larger error above |
+| Wall beside a door, Height mode in 1.16 or later | 35.5 in | 77-5/8 in | Less than half. The base probably locked on something nearer than the floor. See F14 in `LOG.md` |
 
 ## Known limits
 
@@ -146,6 +147,7 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `PlanActivity.kt`, `PlanDrawing.kt`, `PlanExport.kt`, `RoomView.kt` | Floor plan, 3D view, PDF and picture |
 | `Calibration.kt` | The correction factor and its limits |
 | `Snapshot.kt` | Making and saving the picture of a measurement |
+| `DistanceCheck.kt` | Ignoring stretched flat surfaces, and checking a locked base |
 | `TrustCheck.kt` | Refusing to measure when AR's position cannot be trusted |
 | `AimAverage.kt` | Averaging the distance to a point, and keeping a finished length from changing |
 | `CloseCheck.kt` | Refusing to measure from too close |
