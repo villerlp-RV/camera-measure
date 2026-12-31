@@ -13,11 +13,14 @@ import kotlin.math.sin
 
 /**
  * What one turn of each hand stands for. The long hand turns once per [turn] metres,
- * past [ticks] marks: every half inch, or every 5 cm.
+ * past [ticks] marks: every half inch, or every 5 cm. The two gauge scales turn once in
+ * a tenth of an inch or a millimetre, as a dial depth gauge does.
  */
 enum class DialScale(val turn: Float, val numbers: List<String>, val face: String, val counter: String, val ticks: Int) {
     FEET(0.3048f, listOf("0", "3", "6", "9"), "in", "ft", 24),
-    METRES(1f, listOf("0", "25", "50", "75"), "cm", "m", 20);
+    METRES(1f, listOf("0", "25", "50", "75"), "cm", "m", 20),
+    GAUGE_INCH(0.00254f, listOf("0", "25", "50", "75"), ".001 in", ".1", 20),
+    GAUGE_MM(0.001f, listOf("0", "25", "50", "75"), ".01 mm", "mm", 20);
 
     /** Degrees clockwise from the top. */
     fun longHand(metres: Float): Float = metres / turn % 1f * 360f
@@ -47,8 +50,9 @@ class DialView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
     }
 
     /** [metres] is null when nothing is measured. [live] is false once the depth is locked. */
-    fun show(metres: Float?, unit: LengthUnit, live: Boolean) {
-        val scale = DialScale.of(unit)
+    fun show(metres: Float?, unit: LengthUnit, live: Boolean) = show(metres, DialScale.of(unit), live)
+
+    fun show(metres: Float?, scale: DialScale, live: Boolean) {
         val target = metres?.coerceAtLeast(0f)
         if (scale == this.scale && target == this.target && live == this.live) return
         this.scale = scale
@@ -59,7 +63,7 @@ class DialView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     override fun onDraw(canvas: Canvas) {
         val goal = target ?: 0f
-        if (abs(goal - shown) < SETTLED) {
+        if (abs(goal - shown) < scale.turn * SETTLED) {
             shown = goal
         } else {
             shown += (goal - shown) * GLIDE
@@ -142,6 +146,7 @@ class DialView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     private companion object {
         const val GLIDE = 0.25f
-        const val SETTLED = 0.0005f
+        /** Of a turn. */
+        const val SETTLED = 0.0015f
     }
 }

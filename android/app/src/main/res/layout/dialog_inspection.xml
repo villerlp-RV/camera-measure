@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp">
+
+        <TextView
+            style="@style/Body"
+            android:layout_marginTop="0dp"
+            android:labelFor="@id/name"
+            android:text="@string/inspection_name" />
+
+        <EditText
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences"
+            android:hint="@string/inspection_hint"
+            android:maxLength="200"
+            android:minHeight="48dp"
+            android:textColorHint="@color/text_soft" />
+
+        <TextView
+            style="@style/Body"
+            android:layout_marginTop="8dp"
+            android:labelFor="@id/about"
+            android:text="@string/inspection_about" />
+
+        <EditText
+            android:id="@+id/about"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLength="200"
+            android:minHeight="48dp"
+            android:textColorHint="@color/text_soft" />
+
+        <TextView
+            style="@style/Body"
+            android:layout_marginTop="8dp"
+            android:labelFor="@id/gauge"
+            android:text="@string/gauge_number" />
+
+        <EditText
+            android:id="@+id/gauge"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="textCapCharacters"
+            android:maxLength="200"
+            android:minHeight="48dp"
+            android:textColorHint="@color/text_soft" />
+
+        <TextView
+            android:id="@+id/wallLabel"
+            style="@style/Body"
+            android:layout_marginTop="8dp"
+            android:labelFor="@id/wall" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/wall"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:importantForAutofill="no"
+                android:inputType="numberDecimal"
+                android:maxLength="200"
+                android:minHeight="48dp"
+                android:textColorHint="@color/text_soft" />
+
+            <Button
+                android:id="@+id/unit"
+                style="@style/Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/minimumLabel"
+            style="@style/Body"
+            android:layout_marginTop="8dp"
+            android:labelFor="@id/minimum" />
+
+        <EditText
+            android:id="@+id/minimum"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal"
+            android:maxLength="200"
+            android:minHeight="48dp"
+            android:textColorHint="@color/text_soft" />
+
+    </LinearLayout>
+</ScrollView>

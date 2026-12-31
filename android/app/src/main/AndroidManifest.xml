@@ -61,6 +61,15 @@
         <activity
             android:name=".MeasurementActivity"
             android:exported="false" />
+        <activity
+            android:name=".GaugeLogActivity"
+            android:exported="false" />
+        <activity
+            android:name=".InspectionActivity"
+            android:exported="false" />
+        <activity
+            android:name=".GaugePitActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

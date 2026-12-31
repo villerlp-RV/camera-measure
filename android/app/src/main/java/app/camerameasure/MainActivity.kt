@@ -18,6 +18,7 @@ class MainActivity : ComponentActivity() {
         setContentView(binding.root)
         fillScreen(binding.root)
         binding.tape.setOnClickListener { startActivity(Intent(this, TapeActivity::class.java)) }
+        binding.gauge.setOnClickListener { startActivity(Intent(this, GaugeLogActivity::class.java)) }
         binding.height.setOnClickListener { startActivity(Intent(this, HeightActivity::class.java)) }
         binding.object3d.setOnClickListener { startActivity(Intent(this, BoxActivity::class.java)) }
         binding.pit.setOnClickListener { startActivity(Intent(this, PitActivity::class.java)) }

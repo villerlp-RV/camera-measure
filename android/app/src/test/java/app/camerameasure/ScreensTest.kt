@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.16", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.17", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -337,7 +337,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.16"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.17"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -356,6 +356,27 @@ class ScreensTest {
         assertEquals(0, update.contentValues.getAsInteger("is_pending"))
     }
 
+    @Test fun typedLengthsCanChangeUnit() {
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val box = LengthBox(home, LengthUnit.IN, R.string.calibrate_real)
+        val text = box.view.findViewById<TextView>(R.id.length)
+        assertNull(box.metres)
+        text.text = "100"
+        box.change(LengthUnit.MM)
+        assertEquals("2540", text.text.toString())
+        assertEquals("mm", box.view.findViewById<TextView>(R.id.unit).text.toString())
+        box.change(LengthUnit.M)
+        // Exact, though 2.54 is all that shows.
+        assertEquals(2.54f, box.metres!!, 1e-6f)
+        box.change(LengthUnit.IN)
+        assertEquals("100.0", text.text.toString())
+        text.text = "8,5"
+        assertEquals(0.2159f, box.metres!!, 1e-6f)
+        box.view.findViewById<View>(R.id.unit).performClick()
+        val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu().menu
+        assertEquals(LengthUnit.entries.map { it.label }, List(menu.size()) { menu.getItem(it).title.toString() })
+    }
+
     @Test fun calibratingCorrectsEveryScreen() {
         val tape = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
         repeat(3) { tape.findViewById<View>(R.id.units).performClick() } // Inches.
@@ -369,10 +390,10 @@ class ScreensTest {
         tape.findViewById<View>(R.id.extra).performClick()
         assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().isShowing)
 
-        tape.finishCalibrating(1f, "60")
-        tape.finishCalibrating(1f, "")
+        tape.finishCalibrating(1f, LengthUnit.IN.toMetres(60f))
+        tape.finishCalibrating(1f, null)
         assertEquals("39.4", reading.text.toString())
-        tape.finishCalibrating(1f, "40.2")
+        tape.finishCalibrating(1f, LengthUnit.IN.toMetres(40.2f))
         assertEquals("40.2", reading.text.toString())
         assertTrue(tape.caption(0).small.contains("+2.1%"))
 
@@ -384,7 +405,7 @@ class ScreensTest {
         assertTrue(home.findViewById<TextView>(R.id.version).text.contains("+2.1%"))
 
         // Calibrating again starts from the AR length, not from the corrected one.
-        tape.finishCalibrating(1f, "39.4")
+        tape.finishCalibrating(1f, LengthUnit.IN.toMetres(39.4f))
         assertEquals("39.4", reading.text.toString())
     }
 

@@ -2,8 +2,6 @@ package app.camerameasure
 
 import android.app.AlertDialog
 import android.os.Bundle
-import android.text.InputType
-import android.widget.EditText
 import android.widget.Toast
 import androidx.core.view.isVisible
 
@@ -68,19 +66,15 @@ class TapeActivity : ArActivity() {
             shown.setMessage(if (measured == null) R.string.calibrate_how else R.string.calibrate_too_short).show()
             return
         }
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = getString(R.string.calibrate_real, unit.label)
-        }
+        val input = LengthBox(this, unit, R.string.calibrate_real)
         shown.setMessage(getString(R.string.calibrate_ask, unit.format(measured * scale)))
-            .setView(input)
-            .setPositiveButton(R.string.calibrate) { _, _ -> finishCalibrating(measured, input.text.toString()) }
+            .setView(input.view)
+            .setPositiveButton(R.string.calibrate) { _, _ -> finishCalibrating(measured, input.metres) }
             .show()
     }
 
-    internal fun finishCalibrating(measured: Float, typed: String) {
-        val actual = typed.replace(',', '.').toFloatOrNull() ?: 0f
-        val message = when (val result = Calibration.work(measured, unit.toMetres(actual))) {
+    internal fun finishCalibrating(measured: Float, actual: Float?) {
+        val message = when (val result = Calibration.work(measured, actual ?: 0f)) {
             is Calibration.Result.Good -> {
                 calibrate(result.scale)
                 R.string.calibrate_done

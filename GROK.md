@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.16, read this first
+## Status: version 1.17, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.16 is on the `main` branch. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.16 is on the `main` branch. 1.17 is on `claude/android-app`, waiting for the user's approval. It adds the pit gauge log, and a unit button on every typed length. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -18,6 +18,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 - **Measure a height.** The first tap locks a base point, usually on the floor. The live reading is only the vertical distance from there up to where the ring is aimed. The second tap freezes it.
 - **Measure an object.** Four taps give the width, height and depth of a box, cooler or piece of furniture: two bottom front corners, the top front edge, then the top back edge. All of them can be seen from the front.
 - **Measure a pit.** Mark two corners along one edge of a pit, trench or hole, then the opposite edge, then a spot at the bottom. The app gives length, width, depth and volume. While the depth is measured, a dial in the top right corner follows it: one turn of the long hand is 1 ft and the small hand counts feet, or 1 m in metric units. It shows the same reading as the figures and is no more accurate. **Depth only** skips the length and width. Volume assumes a rectangle with straight sides and a flat bottom, and is shown in cubic metres, or in cubic feet and cubic yards.
+- **Pit gauge log.** The user's pits are corrosion in metal, far too shallow for a phone camera to measure. So the depth is read off a real pit gauge and typed in. An inspection holds the part's name, wall thickness, minimum wall and gauge, and its pits, each with a depth, position, note, time and photo. The app shows the deepest pit on a dial, the wall left, the wall loss and which pits are below the minimum, and makes a PDF report. **Never fill these depths from AR**, and do not judge whether a part is fit for use. Depths are stored as whole 0.1 microns (`GaugeUnit`), so neither inches nor millimetres are rounded.
 - **Measure depth from a surface.** The first tap locks any flat surface, such as a wall, panel or floor. The second gives how far a spot is in or out from it, measured square to the surface.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it). The height can also be taken early, by aiming straight up from the corner just marked. After that, add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
 - **Saved measurements.** The camera button asks for a description, which can be left empty. The start screen lists what was saved, with its picture, reading, date and time. Opening one shows it larger, to share, edit the description or delete. The figures stay as they were shown, in the unit used then. A changed description does not alter the copy in the gallery.
@@ -135,7 +136,9 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `HeightActivity.kt`, `HeightRenderer.kt`, `HeightCapture.kt` | Height mode |
 | `BoxActivity.kt`, `BoxRenderer.kt`, `BoxCapture.kt` | Object mode |
 | `PitActivity.kt`, `PitRenderer.kt`, `Pit.kt` | Pit mode |
-| `DialView.kt` | The depth dial in Pit mode |
+| `GaugeLog.kt`, `GaugeLogActivity.kt`, `InspectionActivity.kt`, `GaugePitActivity.kt`, `GaugeReport.kt` | The pit gauge log: figures, checks and storage, its three screens, and the PDF |
+| `UnitBox.kt` | Typed lengths with a changeable unit |
+| `DialView.kt` | The dial in Pit mode and in the pit gauge log |
 | `DepthActivity.kt`, `DepthRenderer.kt`, `DepthCapture.kt` | Depth mode |
 | `RoomActivity.kt`, `RoomRenderer.kt`, `Room.kt` | Room mode and the saved room format |
 | `MeasurementStore.kt`, `MeasurementActivity.kt`, `Describe.kt` | Saved measurements and their descriptions |

@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 31, 2026, version 1.16.
+Last updated: December 31, 2026, version 1.17.
 
 ## Open now
 
@@ -59,6 +59,9 @@ Last updated: December 31, 2026, version 1.16.
 | 1.16 | Saved measurements are listed on the start screen, and can be opened, shared, edited and deleted | No |
 | 1.16 | Rooms can have a description too, and show the time as well as the date. Both are on the shared plan | No |
 | 1.16 | New start screen: an icon for each mode, Length first and larger, the rest as tiles | No |
+| 1.17 | Pit gauge log, for corrosion pits in metal: depths typed in from a gauge, with photo, position, note, wall left and a warning below the minimum wall | No |
+| 1.17 | A PDF report of an inspection, on US Letter, with every pit and its photo | No |
+| 1.17 | Every box for a typed length has a button to change its unit, which converts what was typed | No |
 
 ## Failures
 
@@ -134,6 +137,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T13 | Length: the ruler from F12 at the same distance, with AR details showing. It should refuse. Then 12 in on the same ruler from about 18 in away | |
 | T14 | Length: lock both ends of the ruler, then pull the phone back. The reading should stay the same. Note if the warning shows | |
 | T15 | Save a picture with a description. It should show on the picture in the gallery and in the list on the start screen | |
+| T16 | In the pit gauge log, add two pits with photos, then share the PDF report. Photos should be upright and the depths the same as typed | |
 
 ## Decisions
 
@@ -148,6 +152,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | Refuse anything closer than 38 cm, and tell people 16 in (40 cm) | The user reported that 39 cm is the closest |
 | Refuse anything closer than 25 cm, and tell people 12 in (30 cm). This replaces the 38 cm limit | R9 to R16, from about 11 to 14 in away, were mostly good |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
+| Corrosion pits are read with a real pit gauge and typed in, not measured by the camera | They are a small fraction of an inch deep, and the camera is only good to about half an inch. The user confirmed the pits are corrosion in metal |
 
 ## Tips that work
 

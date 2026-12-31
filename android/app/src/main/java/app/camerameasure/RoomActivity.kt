@@ -3,8 +3,6 @@ package app.camerameasure
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
-import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isVisible
@@ -104,16 +102,13 @@ class RoomActivity : ArActivity() {
     }
 
     private fun askForHeight() {
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = getString(R.string.height_in, unit.label)
-        }
+        val input = LengthBox(this, unit, R.string.mode_height)
         AlertDialog.Builder(this)
             .setTitle(R.string.type_height)
-            .setView(input)
+            .setView(input.view)
             .setPositiveButton(R.string.set_height) { _, _ ->
-                val value = input.text.toString().replace(',', '.').toFloatOrNull()
-                if (value == null) explain(RoomCapture.Placed.TOO_SMALL) else renderer.enterHeight(unit.toMetres(value) / scale)
+                val value = input.metres
+                if (value == null) explain(RoomCapture.Placed.TOO_SMALL) else renderer.enterHeight(value / scale)
             }
             .setNegativeButton(R.string.cancel, null)
             .show()

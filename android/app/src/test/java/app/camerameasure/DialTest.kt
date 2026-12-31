@@ -21,6 +21,12 @@ class DialTest {
         assertEquals(45f, DialScale.METRES.shortHand(1.25f), 0.01f)
     }
 
+    @Test fun gaugeScalesTurnLikeADepthGauge() {
+        assertEquals(90f, DialScale.GAUGE_INCH.longHand(GaugeUnit.metres(GaugeUnit.INCH.parse("0.125")!!)), 0.1f)
+        assertEquals(45f, DialScale.GAUGE_INCH.shortHand(GaugeUnit.metres(GaugeUnit.INCH.parse("0.125")!!)), 0.1f)
+        assertEquals(180f, DialScale.GAUGE_MM.longHand(GaugeUnit.metres(GaugeUnit.MM.parse("2.5")!!)), 0.1f)
+    }
+
     @Test fun scaleFollowsTheUnit() {
         val feet = LengthUnit.entries.filter { DialScale.of(it) == DialScale.FEET }
         assertEquals(listOf(LengthUnit.IN, LengthUnit.FT), feet)
