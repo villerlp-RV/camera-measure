@@ -218,7 +218,7 @@ abstract class ArActivity : ComponentActivity() {
     }
 
     /** Said next to the figures in a saved picture, where a mode has something to add. */
-    protected open val captureNote: Int? = null
+    protected open val captureNote: String? = null
 
     internal fun caption(time: Long): Snapshot.Caption {
         val name = getString(mode.title)
@@ -228,7 +228,7 @@ abstract class ArActivity : ComponentActivity() {
         val details = listOfNotNull(
             binding.details.text.toString().takeIf { binding.details.isVisible },
             binding.area.text.toString().takeIf { binding.area.isVisible },
-            captureNote?.let(::getString),
+            captureNote,
         )
         val small = listOfNotNull(
             getString(R.string.capture_footer, dateTime(time), versionName()),

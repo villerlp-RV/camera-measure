@@ -15,7 +15,7 @@
     <string name="hint_first">Aim the ring at the first end, then tap.</string>
     <string name="hint_second">Point 1 is locked. Aim the ring at the other end, then tap.</string>
     <string name="hint_unsteady">The distance is not clear yet. Hold the phone still. If this stays, step to the side or aim at a spot close by.</string>
-    <string name="hint_doubtful">AR has moved these points since they were locked, so this reading may be wrong. Move the phone from side to side, then measure again.</string>
+    <string name="hint_doubtful">AR now makes this %1$s, so the reading may be wrong. Step to each side, then measure again.</string>
     <string name="hint_done">Both points are locked.</string>
     <string name="hint_too_dark">It is too dark here. Turn on a light.</string>
     <string name="hint_too_fast">Move the phone more slowly.</string>

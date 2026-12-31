@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 31, 2026, version 1.19.
+Last updated: December 31, 2026, version 1.20.
 
 ## Open now
 
@@ -18,7 +18,7 @@ Last updated: December 31, 2026, version 1.19.
 | Length accuracy is not proven | About 12 in, 3 ft and 6 to 7 ft, three times each, against a tape (T1) |
 | Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
-| Fixes F4, F5, F6, F8, F9, F10, F11, F12, F13 and F14 have not been seen working on a phone | Repeat each case on the current version |
+| Fixes F4, F5, F6, F8, F9, F10, F11, F12 and F14 have not been seen working on a phone | Repeat each case on the current version |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate and the mode drop-down have not been confirmed on a phone | Try each one |
 
@@ -52,7 +52,7 @@ Last updated: December 31, 2026, version 1.19.
 | 1.12 | Object mode refuses a second corner that is behind the first | No |
 | 1.13 | Pit mode: a dial in the top right corner that follows the depth, and is kept in saved pictures | No |
 | 1.14 | The too-close check also works on phones that do not report real focus distances, and the closest distance is raised from 20 to 38 cm | No |
-| 1.15 | A finished length no longer changes, and says so if AR later moves its points | No |
+| 1.15 | A finished length no longer changes, and says so if AR later moves its points | Yes, in 1.19 |
 | 1.15 | The distance to each point is averaged over about half a second in Length, and for the first point in Height, Pit and Depth | No |
 | 1.15 | Asks for about four times more movement before measuring, accepts a distance only when it varies by under 10%, and allows measuring from 25 cm (10 in) | No |
 | 1.16 | A description can be typed for each saved picture, and is shown on it with the date and time | No |
@@ -64,6 +64,7 @@ Last updated: December 31, 2026, version 1.19.
 | 1.17 | Every box for a typed length has a button to change its unit, which converts what was typed | No |
 | 1.18 | Room mode shows the floor area live from the third corner on, before the height is set. Areas are always given in square feet, after square metres when the unit is metric | No |
 | 1.19 | Height mode warns when its base locked too near, and points no longer land on flat surfaces that AR has stretched past their edge | No |
+| 1.20 | When a finished length is in doubt, the warning and the saved picture say what AR makes it now | No |
 
 ## Failures
 
@@ -81,7 +82,7 @@ Last updated: December 31, 2026, version 1.19.
 | F10 | 1.9 or 1.10 | Height mode read 390.9 in on a wall by a door, really about 5 to 6 ft | AR had lost its sense of level: its upright line leaned 4 degrees one way, while the wall trim, door and cabinet were within about 1 degree of upright. Distances cannot be trusted in that state. Why it was lost is not known. Plain walls and turning the phone in place can both do it | 1.11 compares AR's level with the phone's gravity sensor and refuses when they differ by over 3 degrees. It also asks for a step to the side, and waits for a steady distance | Fixed, not confirmed. F8 was at the same wall, so it may have had the same cause as well |
 | F11 | 1.11 | Object mode on a candle showed a width of 13.2 in and a height line far above the candle | The second corner landed on the surface behind the candle, almost in line with the first, probably from aiming up it. The front was then edge on, so the height could not be read off it | 1.12 refuses that corner and says to aim to the side, or to use Height mode | Fixed, not confirmed. Object mode is for boxes, so round things still do not suit it |
 | F12 | 1.9 or later | Length mode read 9.4 in between two points about 0.9 in apart on a ruler | The phone was probably about 8 in away, estimated from the picture. AR most likely took the points to be about ten times further off than they were. The too-close check let it through, probably because this phone does not report real focus distances, which that check relied on | 1.14 also refuses when the lens is focused near while AR sees something far off, using the lens's position alone. The user reported 39 cm as the closest, so the limit went up from 20 to 38 cm | Fixed, not confirmed. The cause is inferred, as the AR details were not showing. Pictures saved 8 minutes later came from 1.11, so this probably did too |
-| F13 | 1.11 | The reading in Length mode changed as the phone was pulled back | The length was worked out again on every frame, from two points that AR moves as its map improves. A big change means that AR had not judged the distance well when the points were locked. R17 and R18 fit that | 1.15 keeps the reading from the moment of the lock, warns when AR has moved the points by over 3%, and asks for more movement first | Fixed, not confirmed. That the user meant a finished reading is assumed |
+| F13 | 1.11 | The reading in Length mode changed as the phone was pulled back | The length was worked out again on every frame, from two points that AR moves as its map improves. A big change means that AR had not judged the distance well when the points were locked. R17 and R18 fit that | 1.15 keeps the reading from the moment of the lock, warns when AR has moved the points by over 3%, and asks for more movement first | Fixed, seen on a phone in 1.19: the reading stayed the same in two pictures from different places, with the warning showing (R20) |
 | F14 | 1.16 or later | Height mode read 35.5 in beside a door, really 77-5/8 in | Everything measured from a base shrinks by the same share when the base locks too near. The numbers fit a base locked on a surface about 25 in above the floor, such as a bed or couch that AR had stretched past its edge, seen from about 46 in up. AR misjudging the whole room would look the same. The AR details were not showing, so this is inferred | 1.19 compares flat surfaces with the phone's own depth, ignores a stretched one, and waits when they disagree. It keeps checking a locked base and warns if it is too near. It also asks for more movement when anything further off is in line | Fixed, not confirmed |
 
 ## Readings
@@ -109,6 +110,7 @@ R1 to R5 were taken before calibration existed. For R6 it is not known, but noth
 | R17 | 1.11 | 12-inch ruler, first try, Length | 11.5 in | 12.75 in between the points as they appear | -1.3 in (10%). The points sit about 0.45 in and 0.3 in past the 0 and 12 in marks. Against 12 in it is -0.5 in |
 | R18 | 1.11 | 12-inch ruler, second try, Length | 11.2 in | 13.2 in between the points as they appear | -2.0 in (15%). The points sit about 0.75 in and 0.5 in past the marks. Against 12 in it is -0.8 in |
 | R19 | 1.16 or later | Wall beside a door, floor to a spot above the door frame, Height | 35.5 in | 77-5/8 in | -42.1 in (54%), see F14 |
+| R20 | 1.19 | Padded table, side to side, Length | 26.3 in | 28 in | -1.7 in (6%). The app warned that AR had moved the points. Taken sitting down in a dim room. The right point is about at the 28 in mark. The left point is out of view in both pictures |
 
 Up to R8, every error was on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
 
@@ -126,7 +128,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 
 | No. | Test | Result |
 |---|---|---|
-| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | Started. Ruler: 11.5 and 11.2 in for 12 in, two tries of three, see R17 and R18. Outside the 1/2 in goal at least once. Longest: 73.1 in for 70 in, one try of three, see R6. Outside the 1 in goal |
+| T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | Started. Ruler: 11.5 and 11.2 in for 12 in, two tries of three, see R17 and R18. Outside the 1/2 in goal at least once. Longest: 73.1 in for 70 in, one try of three, see R6. Outside the 1 in goal. Also 26.3 in for 28 in in 1.19, with a warning, see R20 |
 | T2 | Height: a door frame, from 6 to 8 ft back, with a tape | |
 | T3 | Room: the corner from F8, straight up the wall, with a tape | |
 | T4 | Length: the laptop lid from F6, along the gray frame | |
@@ -144,6 +146,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T16 | In the pit gauge log, add two pits with photos, then share the PDF report. Photos should be upright and the depths the same as typed | |
 | T17 | Measure a room of known size in Room mode. Compare the square feet shown after the last corner with length times width from a tape | |
 | T18 | Repeat R19 on 1.19, standing on the floor, with AR details showing (hold a finger on the hint at the top). Send the picture with "hit" and the distance showing while aiming at the base | |
+| T19 | Repeat R20 on 1.20. If the warning shows, wait a few seconds and save a picture. Is AR's later figure nearer to the tape than the first reading? If it is each time, the app could wait for it to settle | |
 
 ## Decisions
 

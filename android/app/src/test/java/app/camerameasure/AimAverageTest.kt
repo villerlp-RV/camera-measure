@@ -37,6 +37,14 @@ class AimAverageTest {
         assertEquals(0.292f, length.metres, 0f)
     }
 
+    @Test fun showsWhereALengthHasSettled() {
+        val length = LockedLength(0.668f)
+        assertEquals(0.668f, length.recent, 0f)
+        repeat(60) { length.update(if (it % 2 == 0) 0.710f else 0.712f) }
+        assertEquals(0.711f, length.recent, 0.001f)
+        assertEquals(0.668f, length.metres, 0f)
+    }
+
     @Test fun shortLengthsAreNotCalledDoubtfulForAHairsBreadth() {
         val length = LockedLength(0.03f)
         length.update(0.034f)

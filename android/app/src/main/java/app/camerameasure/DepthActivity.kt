@@ -30,7 +30,7 @@ class DepthActivity : ArActivity() {
         showState()
     }
 
-    override val captureNote get() = state.hint.takeIf { state.step == DepthCapture.Step.DONE }
+    override val captureNote get() = state.hint.takeIf { state.step == DepthCapture.Step.DONE }?.let(::getString)
 
     override fun onAimTapped() {
         if (!state.aiming || state.step == DepthCapture.Step.DONE) return

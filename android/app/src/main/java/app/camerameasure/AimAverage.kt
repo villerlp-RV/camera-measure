@@ -44,12 +44,18 @@ class LockedLength(val metres: Float) {
     var isDoubtful = false
         private set
 
+    /** What AR makes the length lately, smoothed so that it can be read. */
+    var recent = metres
+        private set
+
     /** [now] is the length between the points as AR places them in this frame. */
     fun update(now: Float) {
+        recent += (now - recent) * SMOOTH
         if (abs(now - metres) > max(metres * MAX_CHANGE, MIN_CHANGE)) isDoubtful = true
     }
 
     private companion object {
+        const val SMOOTH = 0.1f
         const val MAX_CHANGE = 0.03f
         const val MIN_CHANGE = 0.006f
     }

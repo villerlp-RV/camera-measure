@@ -3,18 +3,20 @@ package app.camerameasure
 import com.google.ar.core.Anchor
 import com.google.ar.core.Frame
 import com.google.ar.core.TrackingState
+import kotlin.math.roundToInt
 
 data class TapeState(
     val placed: Int = 0,
     val aiming: Boolean = false,
     val metres: Float? = null,
     val problem: Problem = Problem.STARTING,
-    /** AR has since moved the points enough to change the reading. */
-    val doubtful: Boolean = false,
+    /** What AR makes the finished length now, when it has moved the points enough to matter. */
+    val changedTo: Float? = null,
     /** The distance to the surface is still jumping about. */
     val unsteady: Boolean = false,
 ) {
     val done get() = placed == 2
+    val doubtful get() = changedTo != null
 
     val hint: Int
         get() = when {
@@ -81,14 +83,17 @@ class TapeRenderer(
         if (anchors.size < 2) drawAim(aim != null)
 
         publish(
-            TapeState(anchors.size, aim != null, metres, Problem.NONE, locked?.isDoubtful == true, isUnsteady),
+            TapeState(anchors.size, aim != null, metres, Problem.NONE, changedTo(), isUnsteady),
         )
         return if (line != null && metres != null) listOf(LineLabel(line, metres, true)) else emptyList()
     }
 
     override fun onNotTracking(problem: Problem) = publish(
-        TapeState(anchors.size, metres = locked?.metres, problem = problem, doubtful = locked?.isDoubtful == true),
+        TapeState(anchors.size, metres = locked?.metres, problem = problem, changedTo = changedTo()),
     )
+
+    /** To the nearest millimetre, so that the screen is not redrawn for less. */
+    private fun changedTo(): Float? = locked?.takeIf { it.isDoubtful }?.let { (it.recent * 1000).roundToInt() / 1000f }
 
     private fun clearAnchors() {
         anchors.forEach { it.detach() }

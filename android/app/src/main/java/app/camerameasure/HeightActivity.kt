@@ -30,7 +30,7 @@ class HeightActivity : ArActivity() {
     }
 
     override val captureNote get() =
-        R.string.height_doubtful.takeIf { state.step == HeightCapture.Step.DONE && state.doubtful }
+        if (state.step == HeightCapture.Step.DONE && state.doubtful) getString(R.string.height_doubtful) else null
 
     override fun onAimTapped() {
         if (!state.aiming || state.step == HeightCapture.Step.DONE) return

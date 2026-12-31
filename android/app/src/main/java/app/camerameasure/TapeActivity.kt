@@ -31,7 +31,10 @@ class TapeActivity : ArActivity() {
         showState()
     }
 
-    override val captureNote get() = R.string.hint_doubtful.takeIf { state.done && state.doubtful }
+    override val captureNote get() = doubt()
+
+    private fun doubt(): String? = state.changedTo?.takeIf { state.done }
+        ?.let { getString(R.string.hint_doubtful, unit.format(it * scale)) }
 
     override fun onAimTapped() {
         if (!state.aiming || state.done) return
@@ -40,7 +43,7 @@ class TapeActivity : ArActivity() {
     }
 
     override fun showState() {
-        binding.hint.setText(state.hint)
+        binding.hint.text = doubt()?.takeIf { state.problem == Problem.NONE } ?: getString(state.hint)
         showReading(state.metres)
         binding.secondary.isVisible = state.placed > 0
         showModes(state.placed == 0)
