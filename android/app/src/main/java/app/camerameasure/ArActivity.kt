@@ -220,6 +220,9 @@ abstract class ArActivity : ComponentActivity() {
     /** Said next to the figures in a saved picture, where a mode has something to add. */
     protected open val captureNote: String? = null
 
+    /** The sizes of a finished object, as shown, to be drawn in 3D. */
+    internal open val captureBox: BoxSize? = null
+
     internal fun caption(time: Long): Snapshot.Caption {
         val name = getString(mode.title)
         // A finished object or pit lists its sizes instead of one reading.
@@ -246,6 +249,8 @@ abstract class ArActivity : ComponentActivity() {
         binding.capture.isEnabled = false
         val time = System.currentTimeMillis()
         val caption = caption(time)
+        val box = captureBox
+        val unit = unit
         // The labels are ordinary views, so the camera surface does not hold them.
         val labels = createBitmap(surface.width, surface.height).also { drawOverlay(Canvas(it)) }
         val camera = createBitmap(surface.width, surface.height)
@@ -255,7 +260,7 @@ abstract class ArActivity : ComponentActivity() {
                 Canvas(camera).drawBitmap(labels, 0f, 0f, null)
                 if (isFinishing) return@request
                 askForDescription(R.string.describe, "", onCancel = { captured(null) }) { text ->
-                    thread { save(camera, caption.copy(description = text), time) }
+                    thread { save(camera, caption.copy(description = text), time, box, unit) }
                 }
             } else {
                 captured(R.string.capture_failed)
@@ -270,12 +275,12 @@ abstract class ArActivity : ComponentActivity() {
         if (dial.isVisible) canvas.withTranslation(dial.x, dial.y) { dial.drawSettled(this) }
     }
 
-    private fun save(scene: Bitmap, caption: Snapshot.Caption, time: Long) {
+    private fun save(scene: Bitmap, caption: Snapshot.Caption, time: Long, box: BoxSize?, unit: LengthUnit) {
         val snapshot = Snapshot(applicationContext)
         try {
             val picture = snapshot.compose(scene, null, caption)
             MeasurementStore(applicationContext).save(
-                caption.run { Measurement(time.toString(), time, description, title, details, small) }, scene,
+                caption.run { Measurement(time.toString(), time, description, title, details, small, box, unit) }, scene,
             )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 snapshot.saveToGallery(picture, time)

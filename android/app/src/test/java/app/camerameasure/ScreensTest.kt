@@ -143,15 +143,36 @@ class ScreensTest {
 
     @Test fun reportHoldsTheFiguresAndPicture() {
         val figures = "Width 67.9 in\nDepth 33.6 in\nHeight 32.8 in\nVolume 43.30 ft³\nTop 15.8 ft²\nFront 15.5 ft²"
-        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.21")
+        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.21", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
         val scene = createBitmap(900, 2000).apply { eraseColor(android.graphics.Color.GRAY) }
-        val long = cabinet.copy(title = "Length  26.3 in", description = "word ".repeat(60), details = figures + "\n" + figures)
+        val long = cabinet.copy(title = "Length  26.3 in", description = "word ".repeat(60), box = null, details = figures + "\n" + figures)
         for ((measurement, name) in listOf(cabinet to "measurement-report", long to "measurement-report-long")) {
             val page = createBitmap(MeasurementReport.WIDTH * 2, MeasurementReport.HEIGHT * 2)
             MeasurementReport(app, measurement, scene).draw(Canvas(page).apply { scale(2f, 2f) })
             save(page, name)
             assertEquals(android.graphics.Color.WHITE, page.getPixel(4, 4))
         }
+        assertEquals(cabinet, Measurement.fromJson(cabinet.toJson()))
+        assertEquals(long, Measurement.fromJson(long.toJson()))
+        MeasurementStore(app).save(cabinet, scene)
+        val intent = Intent(app, MeasurementActivity::class.java).putExtra(MeasurementActivity.EXTRA_MEASUREMENT, "m1")
+        val screen = Robolectric.buildActivity(MeasurementActivity::class.java, intent).setup().get()
+        assertEquals(View.VISIBLE, screen.findViewById<View>(R.id.solid).visibility)
+        assertNothingClipped(screen.window.decorView)
+        shot(screen.window.decorView, "measurement-3d")
+    }
+
+    @Test fun boxIsDrawnFromEverySide() {
+        val sheet = createBitmap(1600, 1200).apply { eraseColor(0xFF0F0F18.toInt()) }
+        val drawing = BoxDrawing(PlanColors.SCREEN, 2f)
+        val sizes = listOf(BoxSize(1.725f, 0.853f, 0.833f), BoxSize(0.1f, 0.1f, 1f), BoxSize(2f, 0.05f, 0.3f))
+        sizes.forEachIndexed { row, size ->
+            for (column in 0..3) {
+                val area = android.graphics.RectF(column * 400f, row * 400f, column * 400f + 400f, row * 400f + 400f)
+                drawing.draw(Canvas(sheet), size, LengthUnit.IN, area, 0.5f + column * 1.57f, 0.5f)
+            }
+        }
+        save(sheet, "box-sides")
     }
 
     @Test fun leavingTheDescriptionEmptyOrCancellingWorks() {
@@ -423,6 +444,7 @@ class ScreensTest {
         box.state = BoxState(BoxCapture.Step.DONE, false, null, BoxSize(1f, 1f, 1f), Problem.NONE)
         box.showState()
         assertTrue(box.findViewById<TextView>(R.id.details).text.startsWith("Width 40.2 in\nDepth 40.2 in"))
+        assertEquals(1.021f, box.captureBox!!.width, 0.001f)
         // One square metre is 10.76 ft², and the 2% counts twice.
         assertTrue(box.findViewById<TextView>(R.id.details).text.endsWith("Top 11.2 ft²\nFront 11.2 ft²"))
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()

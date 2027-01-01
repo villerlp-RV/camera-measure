@@ -46,8 +46,15 @@ class MeasurementReport(private val context: Context, private val measurement: M
         canvas.withTranslation(MARGIN, bottom) { foot.draw(this) }
 
         val room = bottom - 14 - y
-        if (picture == null || room <= 0f) return
-        val zoom = minOf(TEXT_WIDTH / picture.width, room / picture.height)
+        if (room <= 0f) return
+        val box = measurement.box
+        if (box != null) {
+            val left = if (picture == null) MARGIN else MARGIN + PHOTO_WIDTH + 14
+            val area = RectF(left, y, WIDTH - MARGIN, y + minOf(room, 300f))
+            BoxDrawing(PlanColors.PAPER, 0.85f).draw(canvas, box, measurement.unit, area, BoxView.TURN, BoxView.TILT)
+        }
+        if (picture == null) return
+        val zoom = minOf((if (box == null) TEXT_WIDTH else PHOTO_WIDTH) / picture.width, room / picture.height)
         val place = RectF(MARGIN, y, MARGIN + picture.width * zoom, y + picture.height * zoom)
         canvas.drawBitmap(picture, null, place, Paint(Paint.FILTER_BITMAP_FLAG))
     }
@@ -78,6 +85,7 @@ class MeasurementReport(private val context: Context, private val measurement: M
         const val WIDTH = 612
         const val HEIGHT = 792
         private const val MARGIN = 40f
+        private const val PHOTO_WIDTH = 215f
         private const val TEXT_WIDTH = WIDTH - 2 * MARGIN
         private const val INK = 0xFF1B1B26.toInt()
         private const val SOFT = 0xFF62626F.toInt()

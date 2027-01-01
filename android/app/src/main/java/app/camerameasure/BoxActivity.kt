@@ -33,6 +33,8 @@ class BoxActivity : ArActivity() {
         showState()
     }
 
+    override val captureBox get() = state.size?.scaled(scale)
+
     override fun onAimTapped() {
         if (!state.aiming || state.step == BoxCapture.Step.DONE) return
         tick()

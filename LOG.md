@@ -68,6 +68,7 @@ Last updated: December 31, 2026, version 1.21.
 | 1.21 | Object mode takes the depth only behind the front, never the space before it | No |
 | 1.21 | Object mode gives the area of the top and the front in square feet | No |
 | 1.21 | A one-page PDF report of any saved measurement, with its figures, description, time and picture | No |
+| 1.21 | A 3D drawing of a measured object, with its sizes: in the report, and on the saved measurement, where dragging turns it | No |
 
 ## Failures
 

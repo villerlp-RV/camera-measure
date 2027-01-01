@@ -88,6 +88,13 @@
             android:layout_marginTop="8dp"
             android:text="@string/edit_description" />
 
+        <app.camerameasure.BoxView
+            android:id="@+id/solid"
+            android:layout_width="match_parent"
+            android:layout_height="300dp"
+            android:layout_marginTop="16dp"
+            android:contentDescription="@string/box_drawing" />
+
         <ImageView
             android:id="@+id/picture"
             android:layout_width="match_parent"

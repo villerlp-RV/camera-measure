@@ -23,6 +23,9 @@ class MeasurementActivity : ComponentActivity() {
         fillScreen(binding.root)
         binding.back.setOnClickListener { finish() }
         binding.picture.setImageBitmap(store.picture(measurement.id))
+        val box = measurement.box
+        binding.solid.isVisible = box != null
+        if (box != null) binding.solid.show(box, measurement.unit)
         binding.edit.setOnClickListener {
             askForDescription(R.string.edit_description, measurement.description) { describe(it) }
         }

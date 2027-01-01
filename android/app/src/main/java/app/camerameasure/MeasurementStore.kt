@@ -17,6 +17,9 @@ data class Measurement(
     val title: String,
     val details: String,
     val small: String,
+    /** The sizes of an object, for drawing it, and the unit they were shown in. */
+    val box: BoxSize? = null,
+    val unit: LengthUnit = LengthUnit.CM,
 ) {
     fun toJson(): String = JSONObject()
         .put("version", 1)
@@ -26,6 +29,14 @@ data class Measurement(
         .put("title", title)
         .put("details", details)
         .put("small", small)
+        .put("unit", unit.name)
+        .apply {
+            if (box != null) {
+                put("width", box.width.toDouble())
+                put("depth", box.depth.toDouble())
+                put("height", box.height.toDouble())
+            }
+        }
         .toString()
 
     companion object {
@@ -37,6 +48,10 @@ data class Measurement(
                 it.getString("title"),
                 it.getString("details"),
                 it.getString("small"),
+                if (!it.has("width")) null else BoxSize(
+                    it.getDouble("width").toFloat(), it.getDouble("depth").toFloat(), it.getDouble("height").toFloat(),
+                ),
+                LengthUnit.named(it.optString("unit"), LengthUnit.CM),
             )
         }
     }
