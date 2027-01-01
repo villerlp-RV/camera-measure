@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: December 31, 2026, version 1.21.
+Last updated: January 1, 2027, version 1.21.
 
 ## Open now
 
@@ -178,8 +178,23 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 - Use Length, not Height, on something that leans.
 - Use a ruler or caliper for anything under a few inches.
 
+## Compared with similar apps
+
+Looked up on January 1, 2027, from store pages, reviews and one study. No other app was tried beside this one. The Google Play pages could not be read.
+
+| App | What it does that this one does not | What this one does that it was not seen to do |
+|---|---|---|
+| AR Plan 3D | A finished, published app for room plans | Pit gauge log, warnings about doubtful readings |
+| ImageMeter | Sizes marked on photos, and Bluetooth laser meters | Live AR measuring |
+| magicplan | Estimates and reports for contractors, and Bluetooth laser meters. A review says it took AR scanning off Android in late 2024 | AR measuring on Android |
+
+- A 2022 ITU conference paper tested five Samsung phones with AR against a tape. For 100 cm, the phones' averages ran from 3.8 cm too small to 14.4 cm too big. At 10 cm, accuracy was 59.5% from 1 m away and 71.8% from 2 m.
+- So small things are beyond phone AR, and the apps that professionals use take the figure from a laser.
+
 ## Ideas, not started
 
+- Reading a Bluetooth laser meter into a saved measurement, the gauge log or a room plan.
+- Sizes on a photo, scaled from one known length in it.
 - Round objects, such as candles, pipes and buckets: across and height.
 - A small-items mode: lay the item beside a coin or bank card and scale from a photo.
 - Pits with sloped sides or odd shapes.
