@@ -73,6 +73,21 @@ class BoxCaptureTest {
         assertEquals(Step.DEPTH, capture.step)
     }
 
+    @Test fun spaceInFrontIsNotItsDepth() {
+        capture.start()
+        tap(at(0.66f, 0f, 0f))
+        tap(at(0.2f, 0.41f, 0f))
+        // Just below the top front edge, the line of sight meets the top's level short of the front.
+        assertNull(aimFrom(eye, at(0.3f, 0.3f, 0f)))
+        assertTrue(capture.isInFront)
+        assertEquals(Placed.NOT_AIMED, tap(at(0.3f, 0.1f, 0f)))
+        assertEquals(R.string.box_in_front, BoxState(Step.DEPTH, problem = Problem.NONE, inFront = true).hint)
+        // Leaning over the object to see its back edge does not turn it round.
+        assertEquals(Placed.YES, capture.place(aimFrom(at(0.3f, 0.9f, 0.1f), at(0.3f, 0.41f, 0.43f))))
+        assertEquals(false, capture.isInFront)
+        assertEquals(0.43f, capture.size!!.depth, 0.001f)
+    }
+
     @Test fun tapsInTheSamePlaceAreRefused() {
         capture.start()
         assertEquals(Placed.TOO_SMALL, tap(at(0.002f, 0f, 0f)))

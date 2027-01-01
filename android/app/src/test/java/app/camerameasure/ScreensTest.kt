@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.20", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.21", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -139,6 +139,19 @@ class ScreensTest {
         store.delete("m1")
         assertEquals(listOf("m2"), store.all().map { it.id })
         assertNull(store.picture("m1"))
+    }
+
+    @Test fun reportHoldsTheFiguresAndPicture() {
+        val figures = "Width 67.9 in\nDepth 33.6 in\nHeight 32.8 in\nVolume 43.30 ft³\nTop 15.8 ft²\nFront 15.5 ft²"
+        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.21")
+        val scene = createBitmap(900, 2000).apply { eraseColor(android.graphics.Color.GRAY) }
+        val long = cabinet.copy(title = "Length  26.3 in", description = "word ".repeat(60), details = figures + "\n" + figures)
+        for ((measurement, name) in listOf(cabinet to "measurement-report", long to "measurement-report-long")) {
+            val page = createBitmap(MeasurementReport.WIDTH * 2, MeasurementReport.HEIGHT * 2)
+            MeasurementReport(app, measurement, scene).draw(Canvas(page).apply { scale(2f, 2f) })
+            save(page, name)
+            assertEquals(android.graphics.Color.WHITE, page.getPixel(4, 4))
+        }
     }
 
     @Test fun leavingTheDescriptionEmptyOrCancellingWorks() {
@@ -216,7 +229,7 @@ class ScreensTest {
         assertEquals(false, screen.findViewById<View>(R.id.primary).isEnabled)
         screen.state = BoxState(BoxCapture.Step.DONE, true, 0.66f, BoxSize(0.66f, 0.43f, 0.41f), Problem.NONE)
         screen.showState()
-        assertEquals("Width 66.0 cm\nDepth 43.0 cm\nHeight 41.0 cm\nVolume 116.4 L", details)
+        assertEquals("Width 66.0 cm\nDepth 43.0 cm\nHeight 41.0 cm\nVolume 116.4 L\nTop 0.28 m² (3.1 ft²)\nFront 0.27 m² (2.9 ft²)", details)
         assertEquals("Object", screen.caption(0).title)
         assertEquals(details, screen.caption(0).details)
     }
@@ -346,7 +359,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.20"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.21"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -410,6 +423,8 @@ class ScreensTest {
         box.state = BoxState(BoxCapture.Step.DONE, false, null, BoxSize(1f, 1f, 1f), Problem.NONE)
         box.showState()
         assertTrue(box.findViewById<TextView>(R.id.details).text.startsWith("Width 40.2 in\nDepth 40.2 in"))
+        // One square metre is 10.76 ft², and the 2% counts twice.
+        assertTrue(box.findViewById<TextView>(R.id.details).text.endsWith("Top 11.2 ft²\nFront 11.2 ft²"))
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         assertTrue(home.findViewById<TextView>(R.id.version).text.contains("+2.1%"))
 

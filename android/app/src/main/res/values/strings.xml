@@ -96,10 +96,10 @@
     <string name="box_width">Aim at the other front corner at the bottom, then tap.</string>
     <string name="box_in_line">That is behind the first corner. Aim at the other bottom corner, to the side. For height alone, use Height mode.</string>
     <string name="box_height">Aim at the top front edge, then tap.</string>
-    <string name="box_depth">Aim at the top back edge, then tap.</string>
+    <string name="box_depth">Aim at the top back edge, or where the top meets the wall, then tap.</string>
     <string name="box_depth_higher">Hold the phone higher so you can see the top, then aim at its back edge.</string>
     <string name="box_done">Done. Walk around it to check the outline.</string>
-    <string name="box_size">Width %1$s\nDepth %2$s\nHeight %3$s\nVolume %4$s</string>
+    <string name="box_size">Width %1$s\nDepth %2$s\nHeight %3$s\nVolume %4$s\nTop %5$s\nFront %6$s</string>
     <string name="set_corner">Set corner</string>
     <string name="set_width">Set width</string>
     <string name="set_depth">Set depth</string>
@@ -239,4 +239,7 @@
     <string name="area_is">Floor area %1$s</string>
     <string name="area_so_far">Floor area so far %1$s</string>
     <string name="height_doubtful">The base may have locked too near, so this reading may be too small. Start again, a step to the side, and aim the base at the floor.</string>
+    <string name="box_in_front">That is in front of the object. Aim higher, over the front edge, at the back of the top.</string>
+    <string name="measurement_report">MEASUREMENT REPORT</string>
+    <string name="measurement_note">Measured with a phone camera. Check with a tape measure before ordering or cutting.</string>
 </resources>

@@ -73,6 +73,14 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/report"
+            style="@style/Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/share_report" />
+
+        <Button
             android:id="@+id/edit"
             style="@style/Button"
             android:layout_width="match_parent"

@@ -52,6 +52,8 @@ class BoxActivity : ArActivity() {
                 unit.format(size.depth),
                 unit.format(size.height),
                 unit.formatCapacity(size.volume),
+                unit.formatArea(size.topArea),
+                unit.formatArea(size.frontArea),
             )
         }
         binding.secondary.isVisible = state.step != BoxCapture.Step.FIRST

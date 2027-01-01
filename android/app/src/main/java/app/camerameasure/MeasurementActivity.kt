@@ -27,6 +27,7 @@ class MeasurementActivity : ComponentActivity() {
             askForDescription(R.string.edit_description, measurement.description) { describe(it) }
         }
         binding.share.setOnClickListener { share() }
+        binding.report.setOnClickListener { shareReport() }
         binding.delete.setOnClickListener { askToDelete() }
         show()
     }
@@ -60,6 +61,13 @@ class MeasurementActivity : ComponentActivity() {
         } catch (_: IOException) {
             Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun shareReport() = try {
+        val report = MeasurementReport(this, measurement, store.picture(measurement.id))
+        PlanExport(this).share(report.pdf(), "application/pdf")
+    } catch (_: IOException) {
+        Toast.makeText(this, R.string.share_failed, Toast.LENGTH_LONG).show()
     }
 
     private fun askToDelete() {

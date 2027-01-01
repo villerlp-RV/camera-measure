@@ -6,6 +6,8 @@ import kotlin.math.hypot
 /** The size of an object, in metres. */
 data class BoxSize(val width: Float, val depth: Float, val height: Float) {
     val volume get() = width * depth * height
+    val topArea get() = width * depth
+    val frontArea get() = width * height
     fun scaled(k: Float) = BoxSize(width * k, depth * k, height * k)
 }
 
@@ -25,8 +27,15 @@ class BoxCapture {
     private var front = Baseline(Vec3(1f, 0f, 0f))
     private var height = 0f
 
-    /** Signed, so the object can lie on either side of its front edge. */
+    /** Signed, as the corners of the front can be marked from left or right. */
     private var depth = 0f
+
+    /** Which side of the front the phone was on while the front was marked. The object is on the other. */
+    private var eyeOffset = 0f
+
+    /** The back edge is being aimed for on the phone's side of the front, where the object cannot be. */
+    var isInFront = false
+        private set
 
     /** The second corner is being aimed behind or in front of the first, not beside it. */
     var isInLine = false
@@ -45,8 +54,12 @@ class BoxCapture {
             isInLine = corner != null && isInLine(ray.origin, corner)
             corner.takeIf { !isInLine }
         }
-        Step.HEIGHT -> onFront(ray)
-        Step.DEPTH -> ray.onLevel(height, MAX_REACH)?.let { front.moved(topCentre, front.offsetOf(it)) }
+        Step.HEIGHT -> onFront(ray)?.also { eyeOffset = front.offsetOf(ray.origin) }
+        Step.DEPTH -> ray.onLevel(height, MAX_REACH).let { back ->
+            val offset = back?.let(front::offsetOf)
+            isInFront = offset != null && offset * eyeOffset > 0f
+            offset?.takeIf { !isInFront }?.let { front.moved(topCentre, it) }
+        }
         Step.FIRST, Step.DONE -> null
     }
 
