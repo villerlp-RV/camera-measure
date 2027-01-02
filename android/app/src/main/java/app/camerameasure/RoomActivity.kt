@@ -74,7 +74,14 @@ class RoomActivity : ArActivity() {
         binding.area.isVisible = area != null
         if (area != null) {
             binding.area.text =
-                getString(if (step == RoomCapture.Step.CORNERS) R.string.area_so_far else R.string.area_is, area)
+                getString(
+                    when {
+                        state.guessed -> R.string.area_guessed
+                        step == RoomCapture.Step.CORNERS -> R.string.area_so_far
+                        else -> R.string.area_is
+                    },
+                    area,
+                )
         }
         binding.secondary.isVisible = state.corners > 0 || state.scanning
         binding.secondary.setText(if (state.scanning) R.string.scan_stop else R.string.undo)
@@ -112,7 +119,7 @@ class RoomActivity : ArActivity() {
     private fun showPlan() {
         val scan = state.scan?.takeIf { state.scanning }
         binding.plan.isVisible = scan != null
-        if (scan != null) binding.plan.room = Room("", "", 0, scan.corners, scan.height ?: 0f)
+        if (scan != null) binding.plan.room = Room("", "", 0, scan.corners, scan.height ?: 0f, guessed = scan.guessed)
     }
 
     private fun startScan() {

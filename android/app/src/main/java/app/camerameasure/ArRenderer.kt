@@ -38,8 +38,8 @@ enum class Problem(val hint: Int) {
     CAMERA_BUSY(R.string.hint_camera_busy),
 }
 
-/** A measurement to show just above a line. */
-data class LineLabel(val line: ScreenLine, val metres: Float, val strong: Boolean)
+/** A measurement to show just above a line. An [unsure] one is only a guess. */
+data class LineLabel(val line: ScreenLine, val metres: Float, val strong: Boolean, val unsure: Boolean = false)
 
 /** What AR is doing, for finding out why a reading is off. */
 data class Diagnostics(

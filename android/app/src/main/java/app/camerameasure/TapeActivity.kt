@@ -65,8 +65,14 @@ class TapeActivity : ArActivity() {
         Calibration.describe(scale)?.let { now ->
             shown.setNeutralButton(getString(R.string.calibrate_reset, now)) { _, _ -> calibrate(1f) }
         }
-        if (measured == null || measured < Calibration.MIN_LENGTH) {
-            shown.setMessage(if (measured == null) R.string.calibrate_how else R.string.calibrate_too_short).show()
+        val refusal = when {
+            measured == null -> R.string.calibrate_how
+            state.doubtful -> R.string.calibrate_doubtful
+            measured < Calibration.MIN_LENGTH -> R.string.calibrate_too_short
+            else -> null
+        }
+        if (measured == null || refusal != null) {
+            shown.setMessage(refusal ?: R.string.calibrate_how).show()
             return
         }
         val input = LengthBox(this, unit, R.string.calibrate_real)
@@ -77,7 +83,8 @@ class TapeActivity : ArActivity() {
     }
 
     internal fun finishCalibrating(measured: Float, actual: Float?) {
-        val message = when (val result = Calibration.work(measured, actual ?: 0f)) {
+        // AR can change its mind while the length is being typed.
+        val message = if (state.doubtful) R.string.calibrate_doubtful else when (val result = Calibration.work(measured, actual ?: 0f)) {
             is Calibration.Result.Good -> {
                 calibrate(result.scale)
                 R.string.calibrate_done

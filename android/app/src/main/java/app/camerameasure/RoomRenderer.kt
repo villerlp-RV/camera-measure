@@ -22,6 +22,8 @@ data class RoomState(
     val scanning: Boolean = false,
     /** What a scan has found so far. */
     val scan: RoomScan.Result? = null,
+    /** Some walls were only guessed, so the floor area is a guess too. */
+    val guessed: Boolean = false,
 ) {
     val hint: Int
         get() = when {
@@ -128,7 +130,7 @@ class RoomRenderer(
         scan = null
         val room = found
         found = null
-        val result = if (room != null) capture.adopt(room.corners, room.height) else RoomCapture.Placed.NOT_AIMED
+        val result = if (room != null) capture.adopt(room.corners, room.height, room.guessed) else RoomCapture.Placed.NOT_AIMED
         if (result == RoomCapture.Placed.YES) confirmLock() else release()
         report(result)
     }
@@ -215,7 +217,10 @@ class RoomRenderer(
             val color = if (room.seen[i]) GREEN else AMBER
             projector.line(base.apply(a.up(0f)), base.apply(b.up(0f)))?.let {
                 drawLine(it, color)
-                if (room.seen[i]) labels += LineLabel(it, a.distanceTo(b), false)
+                if (room.seen[i]) {
+                    val unsure = Polygon.isUnsure(room.guessed, i, room.corners.size)
+                    labels += LineLabel(it, a.distanceTo(b), false, unsure)
+                }
             }
             val top = room.height ?: continue
             drawLine(projector.line(base.apply(a.up(top)), base.apply(b.up(top))), color)
@@ -260,18 +265,25 @@ class RoomRenderer(
 
     private fun draw(base: Pose, projector: Projector): List<LineLabel> {
         val labels = mutableListOf<LineLabel>()
-        fun line(a: Vec3, b: Vec3, color: FloatArray, label: Boolean, strong: Boolean = false) {
+        fun line(a: Vec3, b: Vec3, color: FloatArray, label: Boolean, strong: Boolean = false, unsure: Boolean = false) {
             val line = projector.line(base.apply(a), base.apply(b)) ?: return
             drawLine(line, color)
-            if (label) labels += LineLabel(line, a.distanceTo(b), strong)
+            if (label) labels += LineLabel(line, a.distanceTo(b), strong, unsure)
         }
+
+        fun plain(a: Vec3, b: Vec3, color: FloatArray, label: Boolean, strong: Boolean) = line(a, b, color, label, strong)
 
         val corners = capture.corners
         val step = capture.step
         val closed = step != RoomCapture.Step.CORNERS
         val aim = aim
+        val guessed = capture.guessed
+        fun color(wall: Int) = if (wall in guessed) AMBER else GREEN
         for (i in 0 until if (closed) corners.size else corners.size - 1) {
-            line(corners[i].up(0f), corners[(i + 1) % corners.size].up(0f), GREEN, label = step != RoomCapture.Step.HEIGHT)
+            line(
+                corners[i].up(0f), corners[(i + 1) % corners.size].up(0f), color(i),
+                label = step != RoomCapture.Step.HEIGHT, unsure = Polygon.isUnsure(guessed, i, corners.size),
+            )
         }
         when (step) {
             RoomCapture.Step.CORNERS -> {
@@ -285,11 +297,11 @@ class RoomRenderer(
                 if (aim != null) line(aim.position.copy(y = 0f), aim.position, AMBER, label = true, strong = true)
             RoomCapture.Step.OPENINGS -> {
                 for (i in corners.indices) {
-                    line(corners[i].up(capture.height), corners[(i + 1) % corners.size].up(capture.height), GREEN, false)
+                    line(corners[i].up(capture.height), corners[(i + 1) % corners.size].up(capture.height), color(i), false)
                     line(corners[i].up(0f), corners[i].up(capture.height), GREEN, false)
                 }
-                capture.openings.forEach { outline(it, corners, ::line, strong = false) }
-                capture.preview(aim)?.let { outline(it, corners, ::line, strong = true) }
+                capture.openings.forEach { outline(it, corners, ::plain, strong = false) }
+                capture.preview(aim)?.let { outline(it, corners, ::plain, strong = true) }
             }
         }
         corners.forEach { drawPoint(projector, base.apply(it.up(0f))) }
@@ -334,6 +346,7 @@ class RoomRenderer(
             problem = problem,
             scanning = scan != null,
             scan = found,
+            guessed = (if (scan == null) capture.guessed else found?.guessed).orEmpty().isNotEmpty(),
         )
         if (state == lastState) return
         lastState = state

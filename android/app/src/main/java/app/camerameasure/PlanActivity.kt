@@ -60,6 +60,7 @@ class PlanActivity : ComponentActivity() {
         binding.time.text = dateTime(room.createdAt)
         binding.description.text = room.description
         binding.description.isVisible = room.description.isNotBlank()
+        binding.guessed.isVisible = room.guessed.isNotEmpty()
         binding.drawing.room = room
         binding.drawing.unit = unit
         binding.figures.removeAllViews()

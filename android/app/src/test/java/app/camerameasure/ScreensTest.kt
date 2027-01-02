@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.23", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.24", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -103,6 +103,26 @@ class ScreensTest {
         // A room saved by an older version has no description.
         val old = org.json.JSONObject(room.toJson()).apply { remove("description") }.toString()
         assertEquals(room, Room.fromJson(old))
+    }
+
+    @Test fun guessedWallsStayMarked() {
+        RoomStore(app).save(room.copy(guessed = setOf(2)))
+        val intent = Intent(app, PlanActivity::class.java).putExtra(PlanActivity.EXTRA_ROOM, "id1")
+        val plan = Robolectric.buildActivity(PlanActivity::class.java, intent).setup().get()
+        // Changing the words must not take the warning away.
+        plan.change("Shop", "")
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(setOf(2), RoomStore(app).find("id1")?.guessed)
+        assertEquals(View.VISIBLE, plan.findViewById<View>(R.id.guessed).visibility)
+        assertNothingClipped(plan.window.decorView)
+        shot(plan.window.decorView, "plan-guessed")
+        plan.findViewById<View>(R.id.solid).performClick()
+        shot(plan.window.decorView, "plan-guessed3d")
+        PlanExport(app).picture(RoomStore(app).find("id1")!!, LengthUnit.IN)
+            .copyTo(File("build/screens/sheet-guessed.png"), overwrite = true)
+        RoomStore(app).save(room)
+        val sure = Robolectric.buildActivity(PlanActivity::class.java, intent).setup().get()
+        assertEquals(View.GONE, sure.findViewById<View>(R.id.guessed).visibility)
     }
 
     @Test fun measurementIsKeptWithItsDescriptionAndTime() {
@@ -143,7 +163,7 @@ class ScreensTest {
 
     @Test fun reportHoldsTheFiguresAndPicture() {
         val figures = "Width 67.9 in\nDepth 33.6 in\nHeight 32.8 in\nVolume 43.30 ft³\nTop 15.8 ft²\nFront 15.5 ft²"
-        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.23", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
+        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.24", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
         val scene = createBitmap(900, 2000).apply { eraseColor(android.graphics.Color.GRAY) }
         val long = cabinet.copy(title = "Length  26.3 in", description = "word ".repeat(60), box = null, details = figures + "\n" + figures)
         for ((measurement, name) in listOf(cabinet to "measurement-report", long to "measurement-report-long")) {
@@ -380,7 +400,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.23"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.24"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -433,6 +453,14 @@ class ScreensTest {
         tape.findViewById<View>(R.id.extra).performClick()
         assertTrue(org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog().isShowing)
 
+        // A reading that the app itself doubts is refused, before and after typing.
+        tape.state = TapeState(2, false, 1f, Problem.NONE, changedTo = 1.05f)
+        tape.findViewById<View>(R.id.extra).performClick()
+        val refused = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog()
+        assertEquals(tape.getString(R.string.calibrate_doubtful), shadowOf(refused).message.toString())
+        tape.finishCalibrating(1f, LengthUnit.IN.toMetres(40.2f))
+        assertEquals(1f, Calibration.get(app), 0f)
+        tape.state = TapeState(2, false, 1f, Problem.NONE)
         tape.finishCalibrating(1f, LengthUnit.IN.toMetres(60f))
         tape.finishCalibrating(1f, null)
         assertEquals("39.4", reading.text.toString())
@@ -542,8 +570,9 @@ class ScreensTest {
         show(RoomState(aiming = true, scanning = true, scan = whole.copy(height = 2.4f), floorArea = part.area, problem = Problem.NONE), "scan-done")
         assertTrue(screen.findViewById<View>(R.id.primary).isEnabled)
         // Once kept, it goes on as a room marked by hand.
-        show(RoomState(RoomCapture.Step.OPENINGS, corners = 6, aiming = true, floorArea = part.area, problem = Problem.NONE), "scan-kept")
+        show(RoomState(RoomCapture.Step.OPENINGS, corners = 6, aiming = true, floorArea = part.area, guessed = true, problem = Problem.NONE), "scan-kept")
         assertEquals("Save room", words(R.id.extra))
+        assertTrue(words(R.id.area).endsWith("partly guessed"))
         assertEquals(View.GONE, screen.findViewById<View>(R.id.plan).visibility)
     }
 }

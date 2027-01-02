@@ -54,6 +54,14 @@
             android:layout_marginTop="4dp"
             android:textColor="@color/text" />
 
+        <TextView
+            android:id="@+id/guessed"
+            style="@style/Body"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/plan_guessed"
+            android:textColor="@color/amber" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

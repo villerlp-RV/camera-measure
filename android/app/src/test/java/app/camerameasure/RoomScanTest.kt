@@ -192,6 +192,28 @@ class RoomScanTest {
         capture.undo()
         assertEquals(3, capture.corners.size)
         assertEquals(RoomCapture.Placed.NOT_AIMED, capture.adopt(corners, 2.4f))
+        // A wall that was not seen stays marked in the saved room, and makes its neighbours unsure.
+        val partly = RoomCapture()
+        partly.adopt(corners, 2.4f, setOf(1))
+        val room = partly.toRoom("a", "b", 0)!!.scaled(1.02f)
+        assertEquals(setOf(1), room.guessed)
+        assertEquals(listOf(true, true, true, false), List(4, room::isUnsure))
+        // The corner that is left still stands on the guess, until it is taken back as well.
+        // The first two undos go back through the height.
+        repeat(4) { partly.undo() }
+        assertEquals(2, partly.corners.size)
+        assertEquals(setOf(1), partly.guessed)
+        partly.undo()
+        assertEquals(1, partly.corners.size)
+        assertEquals(emptySet<Int>(), partly.guessed)
+        // The first corner stays unsure when the wall back to it was guessed.
+        val last = RoomCapture()
+        last.adopt(corners, 2.4f, setOf(3))
+        repeat(3) { last.undo() }
+        assertEquals(3, last.corners.size)
+        assertEquals(setOf(2), last.guessed)
+        last.reset()
+        assertEquals(emptySet<Int>(), last.guessed)
         // Without a height it has to be aimed at or typed.
         val low = RoomCapture()
         assertEquals(RoomCapture.Placed.YES, low.adopt(corners, null))

@@ -28,6 +28,7 @@ data class Ceiling(val height: Float, val area: Float)
 class RoomScan {
     /** [seen] tells for each wall, from its corner to the next, whether enough of it was really seen. */
     data class Result(val corners: List<Corner>, val seen: List<Boolean>, val height: Float?) {
+        val guessed get() = seen.indices.filter { !seen[it] }.toSet()
         val isComplete get() = seen.all { it } && height != null
         val area get() = abs(Polygon.signedArea(corners))
     }

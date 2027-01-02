@@ -1,6 +1,7 @@
 package app.camerameasure
 
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -52,7 +53,21 @@ class PlanDrawing(private val colors: PlanColors, private val scale: Float) {
         canvas.drawPath(outline, fill)
         stroke.color = colors.wall
         stroke.strokeWidth = (if (unit == null) 2 else 5) * scale
-        canvas.drawPath(outline, stroke)
+        if (room.guessed.isEmpty()) canvas.drawPath(outline, stroke)
+        else for (i in room.corners.indices) if (i !in room.guessed) {
+            val (a, b) = room.wall(i).let { it.first.screen() to it.second.screen() }
+            canvas.drawLine(a.x, a.y, b.x, b.y, stroke)
+        }
+        // Dashed as well as amber, as a plan may be printed without color.
+        val dashed = Paint(stroke).apply {
+            color = colors.opening
+            strokeCap = Paint.Cap.BUTT
+            pathEffect = DashPathEffect(floatArrayOf(stroke.strokeWidth * 2, stroke.strokeWidth * 1.5f), 0f)
+        }
+        for (i in room.guessed) {
+            val (a, b) = room.wall(i).let { it.first.screen() to it.second.screen() }
+            canvas.drawLine(a.x, a.y, b.x, b.y, dashed)
+        }
 
         stroke.color = colors.opening
         for (opening in room.openings) {
@@ -79,7 +94,8 @@ class PlanDrawing(private val colors: PlanColors, private val scale: Float) {
                 (a.y + b.y) / 2 - outward * (b.x - a.x) / length * distance,
             )
             canvas.rotate(angle)
-            canvas.drawText(unit.format(room.wallLength(i)), 0f, -(text.ascent() + text.descent()) / 2, text)
+            val words = unit.format(room.wallLength(i)).let { if (room.isUnsure(i)) "$it ?" else it }
+            canvas.drawText(words, 0f, -(text.ascent() + text.descent()) / 2, text)
             canvas.restore()
         }
     }
@@ -134,19 +150,23 @@ class SolidDrawing(private val colors: PlanColors, private val scale: Float) {
         canvas.drawPath(path(*outline), face)
         line.color = colors.wall
         line.strokeWidth = 2 * scale
-        canvas.drawPath(path(*outline), line)
+        if (room.guessed.isEmpty()) canvas.drawPath(path(*outline), line)
 
+        val dashes = DashPathEffect(floatArrayOf(6 * scale, 4 * scale), 0f)
         val clockwise = Polygon.signedArea(room.corners) > 0
         for (i in room.corners.indices) {
             val (a, b) = room.wall(i)
             // On screen, x across the wall tells which side of it we see.
             val runsRight = screen(b, 0f).x > screen(a, 0f).x
             val seenFromInside = runsRight == clockwise
+            line.color = if (i in room.guessed) colors.opening else colors.wall
+            line.pathEffect = if (i in room.guessed) dashes else null
             line.alpha = if (seenFromInside) 255 else 90
             val wall = path(screen(a, 0f), screen(b, 0f), screen(b, room.height), screen(a, room.height))
             if (seenFromInside) canvas.drawPath(wall, face)
             canvas.drawPath(wall, line)
         }
+        line.pathEffect = null
         line.color = colors.opening
         for (opening in room.openings) {
             val a = room.along(opening.wall, opening.start)

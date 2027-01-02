@@ -435,7 +435,8 @@ abstract class ArActivity : ComponentActivity() {
                 view.visibility = View.INVISIBLE
                 return@forEachIndexed
             }
-            view.text = unit.format(label.metres * scale)
+            val length = unit.format(label.metres * scale)
+            view.text = if (label.unsure) getString(R.string.unsure_length, length) else length
             view.textSize = if (label.strong) 24f else 15f
             view.measure(unspecified, unspecified)
             val w = view.measuredWidth.toFloat()

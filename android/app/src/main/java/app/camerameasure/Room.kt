@@ -31,7 +31,12 @@ data class Room(
     val height: Float,
     val openings: List<Opening> = emptyList(),
     val description: String = "",
+    /** Walls that a scan did not see, and only worked out from the rest. */
+    val guessed: Set<Int> = emptySet(),
 ) {
+    /** Whether the length of a wall is only a guess. */
+    fun isUnsure(wall: Int) = Polygon.isUnsure(guessed, wall, corners.size)
+
     fun wall(index: Int): Pair<Corner, Corner> = corners[index] to corners[(index + 1) % corners.size]
     fun wallLength(index: Int): Float = wall(index).let { (a, b) -> a.distanceTo(b) }
 
@@ -58,6 +63,7 @@ data class Room(
     )
 
     fun toJson(): String = JSONObject()
+        .put("guessed", JSONArray(guessed.sorted()))
         .put("version", 1)
         .put("id", id)
         .put("name", name)
@@ -108,12 +114,18 @@ data class Room(
                 },
                 // Rooms saved before 1.16 have none.
                 description = json.optString("description"),
+                // And before 1.24 none of this.
+                guessed = json.optJSONArray("guessed")?.let { all -> List(all.length()) { all.getInt(it) }.toSet() }.orEmpty(),
             )
         }
     }
 }
 
 object Polygon {
+    /** A wall runs up to the walls on either side, so its length is a guess when any of the three is. */
+    fun isUnsure(guessed: Set<Int>, wall: Int, count: Int) =
+        wall in guessed || (wall + 1) % count in guessed || (wall + count - 1) % count in guessed
+
     /** Positive when the corners run clockwise as drawn on the plan. */
     fun signedArea(corners: List<Corner>): Float {
         var sum = 0.0
@@ -183,6 +195,16 @@ class RoomCapture {
         else abs(Polygon.signedArea(mutableCorners))
     var openingStart: Aim.Wall? = null
         private set
+
+    private val guessedWalls = mutableSetOf<Int>()
+
+    /** The wall back to the first corner was guessed, and so was that corner. */
+    private var guessedClosing = false
+
+    /** Walls that a scan did not see. Taking corners back leaves the rest as unsure as they were. */
+    val guessed: Set<Int>
+        get() = guessedWalls.filter { it < mutableCorners.size }.toSet() +
+            if (guessedClosing) setOf(mutableCorners.lastIndex) else emptySet()
 
     private val mutableCorners = mutableListOf<Corner>()
     private val mutableOpenings = mutableListOf<Opening>()
@@ -268,9 +290,11 @@ class RoomCapture {
     }
 
     /** Takes over an outline that was found by scanning, with its height if that was found too. */
-    fun adopt(found: List<Corner>, height: Float?): Placed {
+    fun adopt(found: List<Corner>, height: Float?, guessed: Set<Int> = emptySet()): Placed {
         if (step != Step.CORNERS || mutableCorners.isNotEmpty()) return Placed.NOT_AIMED
         mutableCorners += found
+        guessedWalls += guessed - found.lastIndex
+        guessedClosing = found.lastIndex in guessed
         if (height != null) {
             this.height = height
             heightAfter = found.size
@@ -335,7 +359,11 @@ class RoomCapture {
                 heightAfter = null
                 height = 0f
             }
-            mutableCorners.isNotEmpty() -> mutableCorners.removeAt(mutableCorners.lastIndex)
+            mutableCorners.isNotEmpty() -> {
+                mutableCorners.removeAt(mutableCorners.lastIndex)
+                guessedWalls.removeAll { it >= mutableCorners.size }
+                if (mutableCorners.isEmpty()) guessedClosing = false
+            }
             else -> return false
         }
         return true
@@ -346,7 +374,7 @@ class RoomCapture {
     }
 
     fun toRoom(id: String, name: String, createdAt: Long): Room? =
-        if (step == Step.OPENINGS) Room(id, name, createdAt, corners.toList(), height, openings.toList()) else null
+        if (step == Step.OPENINGS) Room(id, name, createdAt, corners.toList(), height, openings.toList(), guessed = guessed) else null
 
     private fun Vec3.onPlan() = Corner(x, z)
 

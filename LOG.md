@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: January 2, 2027, version 1.23.
+Last updated: January 2, 2027, version 1.24.
 
 ## Open now
 
@@ -73,6 +73,8 @@ Last updated: January 2, 2027, version 1.23.
 | 1.21 | A 3D drawing of a measured object, with its sizes: in the report, and on the saved measurement, where dragging turns it | No |
 | 1.22 | Corroded area: outlines corrosion in a photo by its color, and gives its length, width and area from a card, paper or ruler beside it. The outline can be corrected by finger | No |
 | 1.23 | Scan the room automatically: sweep the phone round, and the app finds the walls, floor area and ceiling height. Walls not really seen show in amber. Doors and windows are still marked by hand | No |
+| 1.24 | Walls that a scan only guessed stay marked: dashed on the plan and in 3D, with ? beside each length that depends on them, on screen and in what is shared | No |
+| 1.24 | Calibrate refuses a reading that the app itself doubts | No |
 
 ## Failures
 
@@ -93,6 +95,8 @@ Last updated: January 2, 2027, version 1.23.
 | F13 | 1.11 | The reading in Length mode changed as the phone was pulled back | The length was worked out again on every frame, from two points that AR moves as its map improves. A big change means that AR had not judged the distance well when the points were locked. R17 and R18 fit that | 1.15 keeps the reading from the moment of the lock, warns when AR has moved the points by over 3%, and asks for more movement first | Fixed, seen on a phone in 1.19: the reading stayed the same in two pictures from different places, with the warning showing (R20) |
 | F14 | 1.16 or later | Height mode read 35.5 in beside a door, really 77-5/8 in | Everything measured from a base shrinks by the same share when the base locks too near. The numbers fit a base locked on a surface about 25 in above the floor, such as a bed or couch that AR had stretched past its edge, seen from about 46 in up. AR misjudging the whole room would look the same. The AR details were not showing, so this is inferred | 1.19 compares flat surfaces with the phone's own depth, ignores a stretched one, and waits when they disagree. It keeps checking a locked base and warns if it is too near. It also asks for more movement when anything further off is in line | Fixed, not confirmed |
 | F15 | 1.20 or earlier | Object mode drew the box of a built-in cabinet out into the room, with a depth of 33.6 in of empty floor | The depth was taken on either side of the front. Aiming just below the top front edge gave the space in front | 1.21 takes the depth only on the far side of the front from the phone, and says to aim over the front edge | Fixed, not confirmed |
+| F16 | 1.23 | After a scan, walls that were only guessed looked the same as the rest in the saved room and on the shared plan. While scanning, lengths of walls beside a guessed one showed as sure | Found by review, not on a phone. Only the live view kept track of which walls were seen | 1.24 keeps it in the saved room | Fixed, not confirmed |
+| F17 | 1.9 to 1.23 | Calibrate took a reading that the app had just warned about, and changed every mode by it | Found by review. Only the 2 ft and 10% limits were checked. R20 would have passed both | 1.24 refuses it while the warning shows | Fixed, not confirmed |
 
 ## Readings
 
@@ -176,6 +180,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | Refuse anything closer than 25 cm, and tell people 12 in (30 cm). This replaces the 38 cm limit | R9 to R16, from about 11 to 14 in away, were mostly good |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
 | Corrosion pits are read with a real pit gauge and typed in, not measured by the camera | They are a small fraction of an inch deep, and the camera is only good to about half an inch. The user confirmed the pits are corrosion in metal |
+| Keep refusing when AR's up is off by over 3 degrees | Set between the 4 degrees in F10 and about 1 degree of normal error, both from one picture, so it is a judgment and not a tested limit. As height is read straight up from the base, 3 degrees gives about 1 in on a 78 in wall from 10 ft back by calculation, not 6 in. It grows with a taller wall and a nearer phone |
 | A room scan looks only for walls that meet at right angles | Most rooms are square, and it keeps rough depth and furniture from bending the walls. Other shapes are marked by hand |
 
 ## Tips that work

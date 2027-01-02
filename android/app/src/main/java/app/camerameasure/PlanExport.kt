@@ -40,13 +40,17 @@ class PlanExport(private val context: Context) {
         text.isFakeBoldText = true
         canvas.drawText(room.name, MARGIN, 58f, text)
 
-        val about = listOf(context.dateTime(room.createdAt), room.description).filter { it.isNotBlank() }.joinToString("\n")
+        val about = listOf(
+            context.dateTime(room.createdAt),
+            if (room.guessed.isEmpty()) "" else context.getString(R.string.plan_guessed),
+            room.description,
+        ).filter { it.isNotBlank() }.joinToString("\n")
         val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             color = PlanColors.PAPER.wall
             textSize = 11f
         }
         val lines = StaticLayout.Builder.obtain(about, 0, about.length, small, (WIDTH - 2 * MARGIN).toInt())
-            .setMaxLines(4)
+            .setMaxLines(6)
             .setEllipsize(TextUtils.TruncateAt.END)
             .build()
         canvas.withTranslation(MARGIN, 66f) { lines.draw(this) }

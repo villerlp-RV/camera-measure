@@ -2,15 +2,34 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.23, read this first
+## Status: version 1.24, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.22 is on the `main` branch, approved by the user. New work goes on `claude/android-app`. 1.23, on that branch and not yet approved for `main`, adds automatic room scanning to Room mode. It has only been tried on made-up rooms, never on a phone. 1.22 adds Corroded area, which works from a photo and not from AR. 1.21 stops Object mode taking the space in front of an object as its depth, gives the area of its top and front in square feet, and makes a PDF report of any saved measurement. An object also gets a 3D drawing with its sizes, which is a plain box and not a scan. 1.20 says what AR makes a finished length now, when that differs from the reading. The reading itself stays as locked: do not swap it for the later figure until T19 in `LOG.md` shows that it is better. 1.19 stops points landing on a flat surface that AR has stretched past its edge, and warns when a height's base is too near. 1.17 adds the pit gauge log, and a unit button on every typed length. 1.18 shows a room's floor area live, always in square feet. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.22 is on the `main` branch, approved by the user. 1.23 and 1.24 are on `claude/android-app`, where new work goes, and are not yet approved for `main`.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
 - Already in place: autofocus, anchors, taps handled on the GL thread, no readings or taps while tracking is lost, a unit choice that is remembered, undo, a mode switcher, a lock pulse, slow-down and low-light hints, saved rooms, and an AR details panel.
 - **The next step is checking accuracy on a real phone**, not more features. See the readings below. There are too few to build a fixed correction into the app. The user sets their own with Calibrate.
+
+## Versions, oldest first
+
+- **1.9** Calibrate button, and wall height straight up from a room corner.
+- **1.10** The mode buttons became a drop-down list.
+- **1.11** Refuses to measure when AR's position cannot be trusted.
+- **1.12** Object mode no longer takes a second corner that is behind the first.
+- **1.13** Depth dial in Pit mode.
+- **1.14** The too-close check works on phones that do not report real focus distances.
+- **1.15** A finished length keeps its reading. Averages the distance to each point, and asks for more movement before measuring.
+- **1.16** Typed descriptions with date and time, a list of saved measurements, and a new start screen with original icons (`ic_mode_*.xml`).
+- **1.17** Pit gauge log, and a unit button on every typed length.
+- **1.18** Live floor area in a room, always in square feet.
+- **1.19** Points no longer land on a flat surface that AR has stretched past its edge. Warns when a height's base is too near.
+- **1.20** Says what AR makes a finished length now, when that differs. The reading stays as locked: do not swap it for the later figure until T19 in `LOG.md` shows that it is better.
+- **1.21** Object mode no longer takes the space in front of an object as its depth. Gives the top and front area, a plain 3D drawing of the box, and a PDF report of any saved measurement.
+- **1.22** Corroded area, from a photo and not from AR.
+- **1.23** Automatic room scanning. Only tried on made-up rooms, never on a phone.
+- **1.24** Walls that a scan only guessed stay marked in the saved room, on the plan and in what is shared. Calibrate refuses a reading that the app itself doubts.
 
 ## What it does
 
@@ -22,7 +41,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 - **Corroded area.** From a photo, new or from the gallery, with something of known size lying flat beside the corrosion: a bank card, letter paper, a 3 in square note, or two marks on a ruler. The user drags circles onto its corners. The app outlines rust by color, and gives the length and width of the tightest rectangle round each patch, and its area. A slider tightens or loosens the outline. A tap adds a spot of any color, and a finger stroke adds or rubs out. It saves like any other measurement, with the PDF report. It sees color and nothing else: it cannot tell rust from brown paint or dirt, gives no depth, and does not judge the part. **Keep AR out of it.**
 - **Measure depth from a surface.** The first tap locks any flat surface, such as a wall, panel or floor. The second gives how far a spot is in or out from it, measured square to the surface.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it). The floor area shows in square feet from the third corner on, so the height is not needed for it. The height can also be taken early, by aiming straight up from the corner just marked. After that, add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
-- **Scan a room.** In Room mode, **Scan the room automatically** finds the walls and ceiling while the user sweeps the phone round and walks a little. Lines, lengths, floor area and a small plan follow live. Green walls were seen, and amber ones are only guessed. **Finish scan** turns the result into an ordinary room, which can be undone, given doors and windows, and saved. If no ceiling was found, the height is aimed at or typed.
+- **Scan a room.** In Room mode, **Scan the room automatically** finds the walls and ceiling while the user sweeps the phone round and walks a little. Lines, lengths, floor area and a small plan follow live. Green walls were seen, and amber ones are only guessed. A length is marked ? when its own wall or one beside it was guessed. These marks stay on the saved plan, the 3D view and what is shared. **Finish scan** turns the result into an ordinary room, which can be undone, given doors and windows, and saved. If no ceiling was found, the height is aimed at or typed.
 - **Saved measurements.** The camera button asks for a description, which can be left empty. The start screen lists what was saved, with its picture, reading, date and time. Opening one shows it larger, to share, edit the description or delete. The figures stay as they were shown, in the unit used then. A changed description does not alter the copy in the gallery.
 - Rooms are saved on the phone, with a name, a description, and the date and time. A plan can be shared as a PDF or a picture.
 - **Calibrate.** In Length mode, measure something at least 2 ft long, tap **Calibrate** and type its real length. Every mode is then corrected by that one factor, which is kept until it is reset. A correction over 10% is refused, as it means a point landed in the wrong place. The start screen and saved pictures say when readings are corrected.
@@ -61,7 +80,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 14. ARCore can report TRACKING while its idea of the room is wrong. `TrustCheck` refuses to measure when AR's up and the gravity sensor differ by over 3 degrees for half a second, or when the phone has moved less than 20% of the distance to the target (at most 60 cm). `findSurface` gives nothing while the distance jumps by over 10%. A finished length keeps the reading from the moment of the lock (`LockedLength`), as AR goes on moving its anchors.
 15. Text the user sees goes in `strings.xml`.
 16. Give complete files, not fragments.
-17. `RoomScan` holds all the logic for finding a room, with no Android or AR code. `ScanEye` only feeds it raw depth and AR's flat surfaces. A wall that was not seen must stay amber, and is never shown as found.
+17. `RoomScan` holds all the logic for finding a room, with no Android or AR code. `ScanEye` only feeds it raw depth and AR's flat surfaces. A wall that was not seen must stay amber, and is never shown as found. `Room.guessed` keeps that in the saved room.
 
 ## Build and test
 
@@ -69,7 +88,15 @@ In `android/`: `./gradlew testDebugUnitTest lintDebug assembleDebug`. The app fi
 
 ## Not checked yet
 
-The room maths, saving, drawing and screen layouts are covered by tests. On a real phone, a user's screenshot of version 1.0 showed a sharp camera image, points in place and a live label. Accuracy has been checked against only one ruler, and object, pit and depth modes have not been confirmed on a phone. Saved pictures work on a phone. Calibration and early room height have not been confirmed on one. Height mode runs on a phone, but it has only been checked on a leaning laptop lid, and not yet on something upright.
+The maths, saving, drawing and screen layouts are covered by tests. Accuracy is not proven in any mode. The user's readings are in the table below and, in full, in `LOG.md`.
+
+- **Seen working on a phone:** sharp focus, points locked in place, the live label, saved pictures, and in 1.19 the locked reading with its warning.
+- **Length:** tried on rulers, small items, a cabinet and a table. It has missed the targets more than once.
+- **Height:** tried on a leaning laptop lid, and on two real walls that both read wrong (390.9 in and 35.5 in). The fixes have not been tried on a phone.
+- **Object:** one cabinet, with a wrong depth. Fixed in 1.21, not confirmed.
+- **Room:** tried once by hand, in 1.8. Scanning has not been tried.
+- **Pit:** tried once, on a zip tie, which is too small for it. **Depth**, Calibrate and Corroded area have no checked reading.
+- Only one reading, the table, is known to be from 1.19. None is from 1.20 or later.
 
 ## Not built yet
 
@@ -77,12 +104,20 @@ Pits with sloped sides or odd shapes, finding doors and windows by itself in a s
 
 ## Phone checklist
 
-The user runs this. Do the length test first, because every mode uses the same tracking.
+The user runs this. Do the length test first, because every mode uses the same tracking. **Reset Calibrate before it**, so that the readings show the phone's own error.
 
 1. **Lengths.** Measure about 12 in, 3 ft and 6 to 7 ft, three times each, placing both points again every time. Compare with a tape measure. Aim for within 1/2 in on the first two and within 1 in on the longest. These are targets, not proven results.
 2. **Focus.** Something 4 to 12 in away stays sharp.
 3. **Locked points.** A placed point is still in the right spot after walking away and back.
 4. **Lost tracking.** Cover the camera for about 5 seconds. The reading goes away and taps do nothing. A shorter cover may not show it, as the phone can coast on its motion sensors.
+5. **Height.** A real upright wall or door frame, standing on the floor, about as far back as it is tall. Aim the base at the floor, not at furniture.
+6. **Object.** A box or cabinet with its width, height and depth taped.
+7. **Room.** A simple four-sided room, marked by hand and then scanned. Tape two walls and the ceiling height.
+8. **Depth.** From a wall to the front of something that stands out from it, such as a cabinet.
+9. **Pit.** A bucket, box or trench at least 6 in deep.
+10. **Corroded area.** One patch, with a bank card beside it, checked with a ruler.
+
+Calibrate only after the length test, and only if all the lengths are off by about the same percentage.
 
 Keep every reading rather than an average, because the pattern shows the cause:
 
@@ -117,9 +152,10 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 - Expect errors of about half an inch at best, so small items such as zip ties and screws cannot be measured. Hold the phone at least 12 in (30 cm) away. The app refuses anything closer than 25 cm (10 in).
 - Dark, glossy or very plain things, such as a switched-off screen, may not be seen at all, or may be placed at the wrong distance. A sticky note or a piece of tape on the spot helps. The edge check cannot help there.
 - Height mode is for upright things. On something that leans back, looking down at it makes the reading too big. Use Length there.
-- Calibration corrects the phone's sense of scale, and nothing else. That can shift a little each time the app is opened, so check it against a tape now and then.
+- Calibration uses one reading, and corrects the phone's sense of scale and nothing else. Half an inch of aim error on 2 ft puts every later reading off by 2%, so use something long. That can shift a little each time the app is opened, so check it against a tape now and then.
 - On phones that do not report real focus distances, the lens check is rougher. It only catches a near focus with a far surface.
 - Small holes, such as bolt holes, and shallow grooves cannot be measured. Pit mode ignores anything less than 3 cm (1.2 in) deep.
+- AR's up can be off by up to 3 degrees before the app refuses. By calculation, with both spots aimed well, that is up to about 1 in on a 78 in wall from 10 ft back, 2 in from 5 ft, and 7 in on a 10 ft wall from 5 ft. So standing further back helps.
 - Height mode needs the top to be straight above the base. If it is set back or leans, the reading is wrong.
 - Object mode is for things with corners. A round object, such as a candle or pipe, has none. Use Height for its height, and Length across it.
 - Object mode measures width at the bottom, so it reads low on an object that is wider at the top.

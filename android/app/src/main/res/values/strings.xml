@@ -288,8 +288,12 @@
     <string name="scan_stop">Stop</string>
     <string name="scan_plan">Plan of the room so far</string>
     <string name="scan_partly">Some walls were not seen</string>
-    <string name="scan_partly_message">Walls in amber are only guessed, so their lengths may be wrong.</string>
+    <string name="scan_partly_message">Walls in amber are only guessed. Lengths marked ? and the floor area may be wrong. They stay marked on the plan.</string>
     <string name="scan_more">Keep scanning</string>
     <string name="scan_anyway">Finish anyway</string>
     <string name="scan_note">Scanned automatically. Check the lengths with a tape measure.</string>
+    <string name="unsure_length">%1$s ?</string>
+    <string name="area_guessed">Floor area %1$s, partly guessed</string>
+    <string name="plan_guessed">Dashed walls were not seen by the scan. Lengths marked ? and the figures that use them are guesses. Check them with a tape measure.</string>
+    <string name="calibrate_doubtful">The app is not sure of this reading, so it cannot be used to calibrate. Step to each side, then measure it again. Nothing was changed.</string>
 </resources>
