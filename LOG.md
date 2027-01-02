@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: January 1, 2027, version 1.21.
+Last updated: January 2, 2027, version 1.22.
 
 ## Open now
 
@@ -19,6 +19,7 @@ Last updated: January 1, 2027, version 1.21.
 | Height mode reads high on a leaning laptop lid | A door or other upright thing, against a tape (T2) |
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
 | Fixes F4, F5, F6, F8, F9, F10, F11, F12, F14 and F15 have not been seen working on a phone | Repeat each case on the current version |
+| Corroded area has not been tried on real corrosion | Two or three patches, each checked with a ruler (T21) |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate and the mode drop-down have not been confirmed on a phone | Try each one |
 
@@ -69,6 +70,7 @@ Last updated: January 1, 2027, version 1.21.
 | 1.21 | Object mode gives the area of the top and the front in square feet | No |
 | 1.21 | A one-page PDF report of any saved measurement, with its figures, description, time and picture | No |
 | 1.21 | A 3D drawing of a measured object, with its sizes: in the report, and on the saved measurement, where dragging turns it | No |
+| 1.22 | Corroded area: outlines corrosion in a photo by its color, and gives its length, width and area from a card, paper or ruler beside it. The outline can be corrected by finger | No |
 
 ## Failures
 
@@ -117,6 +119,7 @@ R1 to R5 were taken before calibration existed. For R6 it is not known, but noth
 | R19 | 1.16 or later | Wall beside a door, floor to a spot above the door frame, Height | 35.5 in | 77-5/8 in | -42.1 in (54%), see F14 |
 | R20 | 1.19 | Padded table, side to side, Length | 26.3 in | 28 in | -1.7 in (6%). The app warned that AR had moved the points. Taken sitting down in a dim room. The right point is about at the 28 in mark. The left point is out of view in both pictures |
 | R21 | 1.20 or earlier | Built-in cabinet, Object | 67.9 in wide, 32.8 in high, 33.6 in deep | Not given yet | The front lines up with the cabinet in the picture. The depth is wrong, see F15 |
+| R22 | 1.22 | Two orange paper notes beside a ruler, in a photo the user sent, run through the corroded area code on a computer | 3.00 and 3.04 in | about 3.0 in, read off the ruler | Within 0.1 in. The scale was worked out by hand from the ruler. It left the yellow ruler out, but also took in skin at the top of the photo |
 
 Up to R8, every error was on the high side. R1, and R6 after allowing for its points, are both about 2% high, which could be the phone's scale. Two readings do not prove it. More tries with the points right on the ends (T1) will show it.
 
@@ -154,6 +157,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T18 | Repeat R19 on 1.19, standing on the floor, with AR details showing (hold a finger on the hint at the top). Send the picture with "hit" and the distance showing while aiming at the base | |
 | T19 | Repeat R20 on 1.20. If the warning shows, wait a few seconds and save a picture. Is AR's later figure nearer to the tape than the first reading? If it is each time, the app could wait for it to settle | |
 | T20 | Repeat R21 on 1.21 and tape the width, height and depth. The box should cover the cabinet, not the floor | |
+| T21 | Corroded area on real rust, with a bank card beside it, then with a ruler. Compare the length and width with the ruler. Does the outline follow the edge before any correction? Also try gray or black corrosion, which needs a tap | |
 
 ## Decisions
 
@@ -194,7 +198,6 @@ Looked up on January 1, 2027, from store pages, reviews and one study. No other 
 ## Ideas, not started
 
 - Reading a Bluetooth laser meter into a saved measurement, the gauge log or a room plan.
-- Sizes on a photo, scaled from one known length in it.
 - Round objects, such as candles, pipes and buckets: across and height.
 - A small-items mode: lay the item beside a coin or bank card and scale from a photo.
 - Pits with sloped sides or odd shapes.

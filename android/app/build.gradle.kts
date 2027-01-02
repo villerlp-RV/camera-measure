@@ -11,8 +11,8 @@ android {
         applicationId = "app.camerameasure"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.21"
+        versionCode = 23
+        versionName = "1.22"
     }
 
     // A shared test key, so every test build installs over the previous one.

@@ -84,6 +84,35 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/corrosion"
+            style="@style/Card"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                style="@style/ModeIcon"
+                android:layout_marginEnd="16dp"
+                android:src="@drawable/ic_mode_corrosion" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Title"
+                    android:text="@string/corrosion_title" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/corrosion_body" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"

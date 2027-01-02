@@ -23,6 +23,14 @@ enum class LengthUnit(val label: String, private val perMetre: Double, private v
         String.format(Locale.US, "%,.1f ft²", squareMetres / FOOT / FOOT)
             .let { if (metric) String.format(Locale.US, "%,.2f m² (%s)", squareMetres, it) else it }
 
+    /** For patches on a surface: square centimetres or inches, with square feet once there is one. */
+    fun formatSmallArea(squareMetres: Float): String {
+        if (metric) return String.format(Locale.US, "%,.1f cm²", squareMetres * 10_000)
+        val feet = squareMetres / FOOT / FOOT
+        val inches = String.format(Locale.US, "%,.2f in²", feet * 144)
+        return if (feet < 1) inches else String.format(Locale.US, "%s (%,.2f ft²)", inches, feet)
+    }
+
     fun formatVolume(cubicMetres: Float): String =
         if (metric) String.format(Locale.US, "%,.2f m³", cubicMetres)
         else String.format(Locale.US, "%,.0f ft³", cubicMetres / FOOT / FOOT / FOOT)

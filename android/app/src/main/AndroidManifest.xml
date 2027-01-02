@@ -68,6 +68,11 @@
             android:name=".InspectionActivity"
             android:exported="false" />
         <activity
+            android:name=".CorrosionActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
             android:name=".GaugePitActivity"
             android:exported="false" />
 

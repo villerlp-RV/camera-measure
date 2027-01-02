@@ -5,8 +5,6 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -138,21 +136,7 @@ class GaugePitActivity : ComponentActivity() {
     /** Turns the photo upright and makes it smaller, then keeps it until the pit is saved. */
     @Throws(IOException::class)
     internal fun useTaken(file: File) {
-        val full = GaugeStore.decode(file, PHOTO_SIDE) ?: throw IOException("No photo was taken")
-        val degrees = when (
-            ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-        ) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> 0f
-        }
-        val zoom = minOf(1f, PHOTO_SIDE.toFloat() / minOf(full.width, full.height))
-        val turn = Matrix().apply {
-            postScale(zoom, zoom)
-            postRotate(degrees)
-        }
-        val upright = Bitmap.createBitmap(full, 0, 0, full.width, full.height, turn, true)
+        val upright = uprightPhoto(file, PHOTO_SIDE)
         newPhoto.outputStream().use {
             if (!upright.compress(Bitmap.CompressFormat.JPEG, 88, it)) throw IOException("Could not write the photo")
         }

@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.21", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.22", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -143,7 +143,7 @@ class ScreensTest {
 
     @Test fun reportHoldsTheFiguresAndPicture() {
         val figures = "Width 67.9 in\nDepth 33.6 in\nHeight 32.8 in\nVolume 43.30 ft³\nTop 15.8 ft²\nFront 15.5 ft²"
-        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.21", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
+        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.22", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
         val scene = createBitmap(900, 2000).apply { eraseColor(android.graphics.Color.GRAY) }
         val long = cabinet.copy(title = "Length  26.3 in", description = "word ".repeat(60), box = null, details = figures + "\n" + figures)
         for ((measurement, name) in listOf(cabinet to "measurement-report", long to "measurement-report-long")) {
@@ -380,7 +380,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.21"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.22"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
