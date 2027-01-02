@@ -267,6 +267,17 @@ class RoomCapture {
         return Placed.YES
     }
 
+    /** Takes over an outline that was found by scanning, with its height if that was found too. */
+    fun adopt(found: List<Corner>, height: Float?): Placed {
+        if (step != Step.CORNERS || mutableCorners.isNotEmpty()) return Placed.NOT_AIMED
+        mutableCorners += found
+        if (height != null) {
+            this.height = height
+            heightAfter = found.size
+        }
+        return close().also { if (it != Placed.YES) reset() }
+    }
+
     fun close(): Placed {
         if (step != Step.CORNERS || mutableCorners.size < 3) return Placed.TOO_SMALL
         if (Polygon.crossesItself(mutableCorners)) return Placed.WALLS_CROSS

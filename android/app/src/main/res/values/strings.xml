@@ -278,4 +278,18 @@
     <string name="outline_spread">How far the outline spreads</string>
     <string name="outline_add">Add</string>
     <string name="outline_erase">Erase</string>
+
+    <string name="scan_room">Scan the room automatically</string>
+    <string name="scan_start">Sweep slowly along the walls, from floor to ceiling. Walk a little as you go.</string>
+    <string name="scan_amber">Amber walls are only guessed. Point at them, and walk closer if they stay amber.</string>
+    <string name="scan_ceiling">All walls found. Point at the ceiling for the height, or finish and set it by hand.</string>
+    <string name="scan_done">Walls and ceiling found. Check that the lines sit on the walls, then finish.</string>
+    <string name="scan_finish">Finish scan</string>
+    <string name="scan_stop">Stop</string>
+    <string name="scan_plan">Plan of the room so far</string>
+    <string name="scan_partly">Some walls were not seen</string>
+    <string name="scan_partly_message">Walls in amber are only guessed, so their lengths may be wrong.</string>
+    <string name="scan_more">Keep scanning</string>
+    <string name="scan_anyway">Finish anyway</string>
+    <string name="scan_note">Scanned automatically. Check the lengths with a tape measure.</string>
 </resources>

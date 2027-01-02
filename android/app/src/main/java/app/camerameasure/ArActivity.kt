@@ -132,6 +132,7 @@ abstract class ArActivity : ComponentActivity() {
         binding.controls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             // The hint above the dial can take one line or several.
             binding.dial.y = binding.top.bottom + 8 * resources.displayMetrics.density
+            binding.plan.y = binding.dial.y
         }
         binding.back.setOnClickListener { finish() }
         binding.capture.setOnClickListener { capture() }

@@ -9,7 +9,7 @@ A record of features, failures and other findings for later review. `GROK.md` de
 - Write "Fixed, not confirmed" until the fix has been seen working on a phone. Passing tests are not enough.
 - Leave out names, addresses and anything private that shows in a screenshot.
 
-Last updated: January 2, 2027, version 1.22.
+Last updated: January 2, 2027, version 1.23.
 
 ## Open now
 
@@ -20,6 +20,7 @@ Last updated: January 2, 2027, version 1.22.
 | Readings several times too big near one wall, F8 and F10 | The same wall on 1.11, with AR details showing (T3, T11) |
 | Fixes F4, F5, F6, F8, F9, F10, F11, F12, F14 and F15 have not been seen working on a phone | Repeat each case on the current version |
 | Corroded area has not been tried on real corrosion | Two or three patches, each checked with a ruler (T21) |
+| Automatic room scanning has not been tried on a phone | One simple room, with two walls and the height checked by tape (T22) |
 | Object, Pit and Depth have not been checked against a tape | One known size in each |
 | Calibrate and the mode drop-down have not been confirmed on a phone | Try each one |
 
@@ -71,6 +72,7 @@ Last updated: January 2, 2027, version 1.22.
 | 1.21 | A one-page PDF report of any saved measurement, with its figures, description, time and picture | No |
 | 1.21 | A 3D drawing of a measured object, with its sizes: in the report, and on the saved measurement, where dragging turns it | No |
 | 1.22 | Corroded area: outlines corrosion in a photo by its color, and gives its length, width and area from a card, paper or ruler beside it. The outline can be corrected by finger | No |
+| 1.23 | Scan the room automatically: sweep the phone round, and the app finds the walls, floor area and ceiling height. Walls not really seen show in amber. Doors and windows are still marked by hand | No |
 
 ## Failures
 
@@ -158,6 +160,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T19 | Repeat R20 on 1.20. If the warning shows, wait a few seconds and save a picture. Is AR's later figure nearer to the tape than the first reading? If it is each time, the app could wait for it to settle | |
 | T20 | Repeat R21 on 1.21 and tape the width, height and depth. The box should cover the cabinet, not the floor | |
 | T21 | Corroded area on real rust, with a bank card beside it, then with a ruler. Compare the length and width with the ruler. Does the outline follow the edge before any correction? Also try gray or black corrosion, which needs a tap | |
+| T22 | Scan a simple four-sided room on 1.23. Tape two walls and the ceiling height. Which walls stayed amber, and how long did it take? Then try a room with furniture, and one with an open door | |
 
 ## Decisions
 
@@ -173,6 +176,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | Refuse anything closer than 25 cm, and tell people 12 in (30 cm). This replaces the 38 cm limit | R9 to R16, from about 11 to 14 in away, were mostly good |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
 | Corrosion pits are read with a real pit gauge and typed in, not measured by the camera | They are a small fraction of an inch deep, and the camera is only good to about half an inch. The user confirmed the pits are corrosion in metal |
+| A room scan looks only for walls that meet at right angles | Most rooms are square, and it keeps rough depth and furniture from bending the walls. Other shapes are marked by hand |
 
 ## Tips that work
 
@@ -203,5 +207,5 @@ Looked up on January 1, 2027, from store pages, reviews and one study. No other 
 - Pits with sloped sides or odd shapes.
 - Several rooms in one plan, and moving a corner after saving.
 - Side views of walls, material costs and DWG export.
-- Automatic room scanning.
+- Finding doors and windows by itself in a room scan, and walls that are not square to each other.
 - A signing key of its own, which the Play Store needs. The current one is for testing only.

@@ -65,6 +65,16 @@
             android:layout_marginEnd="16dp"
             android:visibility="gone" />
 
+        <app.camerameasure.RoomView
+            android:id="@+id/plan"
+            android:layout_width="136dp"
+            android:layout_height="136dp"
+            android:layout_gravity="top|end"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/panel"
+            android:contentDescription="@string/scan_plan"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/panel"
             android:layout_width="match_parent"

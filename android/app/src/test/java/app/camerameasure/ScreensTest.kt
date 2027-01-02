@@ -68,7 +68,7 @@ class ScreensTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val rooms = home.findViewById<ViewGroup>(R.id.rooms)
         assertEquals(1, rooms.childCount)
-        assertEquals("Version 1.22", home.findViewById<TextView>(R.id.version).text.toString())
+        assertEquals("Version 1.23", home.findViewById<TextView>(R.id.version).text.toString())
         assertNothingClipped(home.window.decorView)
         shot(home.window.decorView, "home")
         rooms.getChildAt(0).performClick()
@@ -143,7 +143,7 @@ class ScreensTest {
 
     @Test fun reportHoldsTheFiguresAndPicture() {
         val figures = "Width 67.9 in\nDepth 33.6 in\nHeight 32.8 in\nVolume 43.30 ft³\nTop 15.8 ft²\nFront 15.5 ft²"
-        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.22", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
+        val cabinet = Measurement("m1", 1_700_000_000_000, "Cabinet, before it is moved", "Object", figures, "Camera Measure 1.23", BoxSize(1.725f, 0.853f, 0.833f), LengthUnit.IN)
         val scene = createBitmap(900, 2000).apply { eraseColor(android.graphics.Color.GRAY) }
         val long = cabinet.copy(title = "Length  26.3 in", description = "word ".repeat(60), box = null, details = figures + "\n" + figures)
         for ((measurement, name) in listOf(cabinet to "measurement-report", long to "measurement-report-long")) {
@@ -380,7 +380,7 @@ class ScreensTest {
         val caption = screen.caption(1_700_000_000_000).copy(description = "Tank 4, north flange")
         assertEquals("Depth  8.6 cm", caption.title)
         assertEquals(screen.getString(R.string.depth_done_in), caption.details)
-        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.22"))
+        assertTrue(caption.small, caption.small.endsWith("Camera Measure 1.23"))
         val picture = Snapshot(app).compose(camera, labels, caption)
         assertEquals(root.width, picture.width)
         assertTrue(picture.height > root.height)
@@ -514,5 +514,36 @@ class ScreensTest {
                 shot(screen.window.decorView, "room-rising")
             }
         }
+    }
+
+    @Test fun roomScanFitsAtEveryStage() {
+        val screen = Robolectric.buildActivity(RoomActivity::class.java).create().start().visible().get()
+        fun words(id: Int) = screen.findViewById<TextView>(id).text.toString()
+        fun show(state: RoomState, name: String) {
+            screen.state = state
+            screen.showState()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertNothingClipped(screen.window.decorView)
+            shot(screen.window.decorView, name)
+        }
+        show(RoomState(aiming = true, problem = Problem.NONE), "scan-before")
+        assertEquals("Scan the room automatically", words(R.id.extra))
+        assertEquals(View.VISIBLE, screen.findViewById<View>(R.id.extra).visibility)
+        show(RoomState(aiming = true, scanning = true, problem = Problem.NONE), "scan-start")
+        assertEquals("Finish scan", words(R.id.primary))
+        assertEquals(false, screen.findViewById<View>(R.id.primary).isEnabled)
+        val part = RoomScan.Result(room.corners, room.corners.indices.map { it != 2 }, null)
+        show(RoomState(aiming = true, scanning = true, scan = part, floorArea = part.area, problem = Problem.NONE), "scan-part")
+        assertTrue(words(R.id.hint).startsWith("Amber walls"))
+        assertEquals(View.VISIBLE, screen.findViewById<View>(R.id.plan).visibility)
+        val whole = part.copy(seen = part.seen.map { true })
+        show(RoomState(aiming = true, scanning = true, scan = whole, floorArea = part.area, problem = Problem.NONE), "scan-walls")
+        assertTrue(words(R.id.hint).contains("ceiling"))
+        show(RoomState(aiming = true, scanning = true, scan = whole.copy(height = 2.4f), floorArea = part.area, problem = Problem.NONE), "scan-done")
+        assertTrue(screen.findViewById<View>(R.id.primary).isEnabled)
+        // Once kept, it goes on as a room marked by hand.
+        show(RoomState(RoomCapture.Step.OPENINGS, corners = 6, aiming = true, floorArea = part.area, problem = Problem.NONE), "scan-kept")
+        assertEquals("Save room", words(R.id.extra))
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.plan).visibility)
     }
 }

@@ -2,10 +2,10 @@
 
 Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). All development is for Android. The older website code at the root of this repository is no longer being developed.
 
-## Status: version 1.22, read this first
+## Status: version 1.23, read this first
 
 - **All six modes are built and work together in one installable app:** length, height, object, pit, depth and room. Depth is new in 1.6. No file is partial or missing. Do not start over, or rewrite a mode from this brief.
-- Version 1.22 is on the `main` branch, approved by the user. New work goes on `claude/android-app`. 1.22 adds Corroded area, which works from a photo and not from AR. 1.21 stops Object mode taking the space in front of an object as its depth, gives the area of its top and front in square feet, and makes a PDF report of any saved measurement. An object also gets a 3D drawing with its sizes, which is a plain box and not a scan. 1.20 says what AR makes a finished length now, when that differs from the reading. The reading itself stays as locked: do not swap it for the later figure until T19 in `LOG.md` shows that it is better. 1.19 stops points landing on a flat surface that AR has stretched past its edge, and warns when a height's base is too near. 1.17 adds the pit gauge log, and a unit button on every typed length. 1.18 shows a room's floor area live, always in square feet. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
+- Version 1.22 is on the `main` branch, approved by the user. New work goes on `claude/android-app`. 1.23, on that branch and not yet approved for `main`, adds automatic room scanning to Room mode. It has only been tried on made-up rooms, never on a phone. 1.22 adds Corroded area, which works from a photo and not from AR. 1.21 stops Object mode taking the space in front of an object as its depth, gives the area of its top and front in square feet, and makes a PDF report of any saved measurement. An object also gets a 3D drawing with its sizes, which is a plain box and not a scan. 1.20 says what AR makes a finished length now, when that differs from the reading. The reading itself stays as locked: do not swap it for the later figure until T19 in `LOG.md` shows that it is better. 1.19 stops points landing on a flat surface that AR has stretched past its edge, and warns when a height's base is too near. 1.17 adds the pit gauge log, and a unit button on every typed length. 1.18 shows a room's floor area live, always in square feet. 1.13 adds a depth dial to Pit mode. 1.14 makes the too-close check work on phones that do not report real focus distances. 1.15 keeps a finished length from changing, averages the distance to each point, and asks for more movement before measuring. 1.16 adds typed descriptions with the date and time, a list of saved measurements, and a new start screen with an original icon for each mode (`ic_mode_*.xml`). Version 1.11 refuses to measure when AR's position cannot be trusted. 1.12 stops Object mode taking a second corner that is behind the first. Version 1.9 adds the Calibrate button, and wall height straight up from a room corner. 1.10 turns the six mode buttons into a drop-down list.
 - `LOG.md` keeps the history: features by version, failures and their causes, readings, tests to do and decisions.
 - Ignore any earlier brief that mentions `ArOverlay.jsx`, `useArMeasure.js` or other `.jsx` files. They belong to the old website.
 - This brief leaves the code out so that it fits in one message. **Ask for the files you need** from the list below before proposing changes to them.
@@ -22,6 +22,7 @@ Camera Measure is a **native Android phone app** (Kotlin, ARCore, OpenGL ES 2). 
 - **Corroded area.** From a photo, new or from the gallery, with something of known size lying flat beside the corrosion: a bank card, letter paper, a 3 in square note, or two marks on a ruler. The user drags circles onto its corners. The app outlines rust by color, and gives the length and width of the tightest rectangle round each patch, and its area. A slider tightens or loosens the outline. A tap adds a spot of any color, and a finger stroke adds or rubs out. It saves like any other measurement, with the PDF report. It sees color and nothing else: it cannot tell rust from brown paint or dirt, gives no depth, and does not judge the part. **Keep AR out of it.**
 - **Measure depth from a surface.** The first tap locks any flat surface, such as a wall, panel or floor. The second gives how far a spot is in or out from it, measured square to the surface.
 - **Measure a room.** Mark each corner on the floor, close the outline, aim at the top of a wall for the height (or type it). The floor area shows in square feet from the third corner on, so the height is not needed for it. The height can also be taken early, by aiming straight up from the corner just marked. After that, add doors and windows. The app makes a floor plan, a 3D view that turns when dragged, floor area, perimeter, wall area and volume.
+- **Scan a room.** In Room mode, **Scan the room automatically** finds the walls and ceiling while the user sweeps the phone round and walks a little. Lines, lengths, floor area and a small plan follow live. Green walls were seen, and amber ones are only guessed. **Finish scan** turns the result into an ordinary room, which can be undone, given doors and windows, and saved. If no ceiling was found, the height is aimed at or typed.
 - **Saved measurements.** The camera button asks for a description, which can be left empty. The start screen lists what was saved, with its picture, reading, date and time. Opening one shows it larger, to share, edit the description or delete. The figures stay as they were shown, in the unit used then. A changed description does not alter the copy in the gallery.
 - Rooms are saved on the phone, with a name, a description, and the date and time. A plan can be shared as a PDF or a picture.
 - **Calibrate.** In Length mode, measure something at least 2 ft long, tap **Calibrate** and type its real length. Every mode is then corrected by that one factor, which is kept until it is reset. A correction over 10% is refused, as it means a point landed in the wrong place. The start screen and saved pictures say when readings are corrected.
@@ -60,6 +61,7 @@ The user wants the kinds of features that room-measuring apps such as AR Plan 3D
 14. ARCore can report TRACKING while its idea of the room is wrong. `TrustCheck` refuses to measure when AR's up and the gravity sensor differ by over 3 degrees for half a second, or when the phone has moved less than 20% of the distance to the target (at most 60 cm). `findSurface` gives nothing while the distance jumps by over 10%. A finished length keeps the reading from the moment of the lock (`LockedLength`), as AR goes on moving its anchors.
 15. Text the user sees goes in `strings.xml`.
 16. Give complete files, not fragments.
+17. `RoomScan` holds all the logic for finding a room, with no Android or AR code. `ScanEye` only feeds it raw depth and AR's flat surfaces. A wall that was not seen must stay amber, and is never shown as found.
 
 ## Build and test
 
@@ -71,7 +73,7 @@ The room maths, saving, drawing and screen layouts are covered by tests. On a re
 
 ## Not built yet
 
-Pits with sloped sides or odd shapes, automatic room scanning, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
+Pits with sloped sides or odd shapes, finding doors and windows by itself in a scan, several rooms in one home plan, moving a corner after saving, side views of walls, material costs, and DWG export.
 
 ## Phone checklist
 
@@ -122,6 +124,7 @@ All are from the user's screenshots. The ruler, lid and zip tie rows are from ve
 - Object mode is for things with corners. A round object, such as a candle or pipe, has none. Use Height for its height, and Length across it.
 - Object mode measures width at the bottom, so it reads low on an object that is wider at the top.
 - Corroded area needs a flat surface and a photo from straight above. On a pipe, sizes round the curve read too small. The further the patch is from the card, and the bigger it is beside it, the less sure the size.
+- A room scan only knows walls that meet at right angles, and takes walls less than 8 in (20 cm) apart as one. Slanted and curved walls need corners marked by hand. Plain, dark, glossy and glass walls may not be seen, and a tall wardrobe or cabinet looks like a wall. It reaches about 23 ft (7 m) from the phone. Phones without depth have only AR's flat surfaces to go on, so they will find less.
 - Pit length and width are taken at the level of the first corner, so sloping ground throws them off.
 
 ## Ideas not decided
@@ -148,6 +151,7 @@ All are in `android/app/src/main/java/app/camerameasure/`.
 | `DialView.kt` | The dial in Pit mode and in the pit gauge log |
 | `DepthActivity.kt`, `DepthRenderer.kt`, `DepthCapture.kt` | Depth mode |
 | `RoomActivity.kt`, `RoomRenderer.kt`, `Room.kt` | Room mode and the saved room format |
+| `RoomScan.kt`, `ScanEye.kt` | Finding a room's walls and ceiling by itself, and what the phone sees for it |
 | `BoxDrawing.kt` | The 3D drawing of an object |
 | `MeasurementStore.kt`, `MeasurementActivity.kt`, `MeasurementReport.kt`, `Describe.kt` | Saved measurements, their descriptions and their PDF report |
 | `RoomStore.kt` | Saved rooms, one JSON file each |

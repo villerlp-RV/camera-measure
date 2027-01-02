@@ -26,6 +26,9 @@ class RoomActivity : ArActivity() {
     }
     internal var state = RoomState()
 
+    /** Whether the walls were found by scanning, which is said in the room's description. */
+    private var scanned = false
+
     private val confirmExit = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = askToLeave()
     }
@@ -34,12 +37,12 @@ class RoomActivity : ArActivity() {
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, confirmExit)
         binding.back.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
-        binding.primary.setOnClickListener { onAimTapped() }
+        binding.primary.setOnClickListener { if (state.scanning) finishScan() else onAimTapped() }
         binding.secondary.setText(R.string.undo)
-        binding.secondary.setOnClickListener { renderer.undo() }
+        binding.secondary.setOnClickListener { if (state.scanning) renderer.stopScan() else renderer.undo() }
         binding.extra.setOnClickListener {
             when (state.step) {
-                RoomCapture.Step.CORNERS -> renderer.close()
+                RoomCapture.Step.CORNERS -> if (state.corners == 0) startScan() else renderer.close()
                 RoomCapture.Step.HEIGHT -> askForHeight()
                 RoomCapture.Step.OPENINGS -> save()
             }
@@ -50,7 +53,7 @@ class RoomActivity : ArActivity() {
     }
 
     override fun onAimTapped() {
-        if (!state.aiming) return
+        if (!state.aiming || state.scanning) return
         tick()
         renderer.place()
     }
@@ -58,20 +61,27 @@ class RoomActivity : ArActivity() {
     override fun showState() {
         val step = state.step
         val openings = step == RoomCapture.Step.OPENINGS
-        confirmExit.isEnabled = state.corners > 0
-        showModes(state.corners == 0)
+        confirmExit.isEnabled = state.corners > 0 || state.scanning
+        showModes(state.corners == 0 && !state.scanning)
+        // Marking every corner by hand again makes it an ordinary room.
+        if (state.corners == 0 && !state.scanning && state.problem == Problem.NONE) scanned = false
+        showPlan()
         binding.hint.setText(state.hint)
         showReading(state.metres)
+        binding.reading.isVisible = !state.scanning
+        binding.readingUnit.isVisible = !state.scanning
         val area = state.floorArea?.let { unit.formatArea(it * scale * scale) }
         binding.area.isVisible = area != null
         if (area != null) {
             binding.area.text =
                 getString(if (step == RoomCapture.Step.CORNERS) R.string.area_so_far else R.string.area_is, area)
         }
-        binding.secondary.isVisible = state.corners > 0
-        binding.primary.isEnabled = state.aiming
+        binding.secondary.isVisible = state.corners > 0 || state.scanning
+        binding.secondary.setText(if (state.scanning) R.string.scan_stop else R.string.undo)
+        binding.primary.isEnabled = if (state.scanning) state.aiming && state.scan != null else state.aiming
         binding.primary.setText(
             when {
+                state.scanning -> R.string.scan_finish
                 step == RoomCapture.Step.CORNERS -> when {
                     state.closes -> R.string.close_room
                     state.rising -> R.string.set_height
@@ -83,12 +93,12 @@ class RoomActivity : ArActivity() {
             },
         )
         binding.extra.isVisible = when (step) {
-            RoomCapture.Step.CORNERS -> state.corners >= 3 && !state.closes
+            RoomCapture.Step.CORNERS -> !state.scanning && (state.corners == 0 || state.corners >= 3 && !state.closes)
             else -> !state.openingStarted
         }
         binding.extra.setText(
             when (step) {
-                RoomCapture.Step.CORNERS -> R.string.close_room
+                RoomCapture.Step.CORNERS -> if (state.corners == 0) R.string.scan_room else R.string.close_room
                 RoomCapture.Step.HEIGHT -> R.string.type_height
                 RoomCapture.Step.OPENINGS -> R.string.save_room
             },
@@ -96,6 +106,35 @@ class RoomActivity : ArActivity() {
         binding.kinds.isVisible = openings
         binding.door.isSelected = state.kind == OpeningKind.DOOR
         binding.window.isSelected = state.kind == OpeningKind.WINDOW
+    }
+
+    /** A small plan of what the scan has found, as the phone only sees part of the room at once. */
+    private fun showPlan() {
+        val scan = state.scan?.takeIf { state.scanning }
+        binding.plan.isVisible = scan != null
+        if (scan != null) binding.plan.room = Room("", "", 0, scan.corners, scan.height ?: 0f)
+    }
+
+    private fun startScan() {
+        tick()
+        renderer.startScan()
+    }
+
+    private fun finishScan() {
+        val scan = state.scan ?: return
+        if (scan.seen.all { it }) return keepScan()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.scan_partly)
+            .setMessage(R.string.scan_partly_message)
+            .setPositiveButton(R.string.scan_more, null)
+            .setNegativeButton(R.string.scan_anyway) { _, _ -> keepScan() }
+            .show()
+    }
+
+    private fun keepScan() {
+        tick()
+        scanned = true
+        renderer.finishScan()
     }
 
     private fun explain(result: RoomCapture.Placed) {
@@ -135,7 +174,8 @@ class RoomActivity : ArActivity() {
         renderer.finish(UUID.randomUUID().toString(), name, System.currentTimeMillis()) { room ->
             runOnUiThread {
                 try {
-                    store.save(room.scaled(scale))
+                    val note = if (scanned) getString(R.string.scan_note) else ""
+                    store.save(room.scaled(scale).copy(description = note))
                     startActivity(Intent(this, PlanActivity::class.java).putExtra(PlanActivity.EXTRA_ROOM, room.id))
                     finish()
                 } catch (_: IOException) {
