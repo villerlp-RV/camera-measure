@@ -144,7 +144,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | No. | Test | Result |
 |---|---|---|
 | T1 | Length: about 12 in, 3 ft and 6 to 7 ft, three times each, with a tape | Started. Ruler: 11.5 and 11.2 in for 12 in, two tries of three, see R17 and R18. Outside the 1/2 in goal at least once. Longest: 73.1 in for 70 in, one try of three, see R6. Outside the 1 in goal. Also 26.3 in for 28 in in 1.19, with a warning, see R20 |
-| T2 | Height: a door frame, from 6 to 8 ft back, with a tape | |
+| T2 | Height: a door frame or wall, three times from about 5 ft back and three from about 10 ft, with a tape. Show AR its floor at the wall first. If the two distances differ, AR's level or floor is off | |
 | T3 | Room: the corner from F8, straight up the wall, with a tape | |
 | T4 | Length: the laptop lid from F6, along the gray frame | |
 | T5 | Depth: a recess a few inches deep, with a tape | |
@@ -161,7 +161,7 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | T16 | In the pit gauge log, add two pits with photos, then share the PDF report. Photos should be upright and the depths the same as typed | |
 | T17 | Measure a room of known size in Room mode. Compare the square feet shown after the last corner with length times width from a tape | |
 | T18 | Repeat R19 on 1.19, standing on the floor, with AR details showing (hold a finger on the hint at the top). Send the picture with "hit" and the distance showing while aiming at the base | |
-| T19 | Repeat R20 on 1.20. If the warning shows, wait a few seconds and save a picture. Is AR's later figure nearer to the tape than the first reading? If it is each time, the app could wait for it to settle | |
+| T19 | Repeat R20 on 1.24, three times, with Calibrate reset. If the warning shows, wait a few seconds and save a picture, as it gives AR's later figure. Is AR's later figure nearer to the tape than the first reading? If it is each time, the app could wait for it to settle | |
 | T20 | Repeat R21 on 1.21 and tape the width, height and depth. The box should cover the cabinet, not the floor | |
 | T21 | Corroded area on real rust, with a bank card beside it, then with a ruler. Compare the length and width with the ruler. Does the outline follow the edge before any correction? Also try gray or black corrosion, which needs a tap | |
 | T22 | Scan a simple four-sided room on 1.23. Tape two walls and the ceiling height. Which walls stayed amber, and how long did it take? Then try a room with furniture, and one with an open door | |
@@ -180,7 +180,8 @@ R17 and R18 were taken from roughly 2 ft away, and are the first readings that a
 | Refuse anything closer than 25 cm, and tell people 12 in (30 cm). This replaces the 38 cm limit | R9 to R16, from about 11 to 14 in away, were mostly good |
 | Changes go on `claude/android-app`, and reach `main` only when the user approves | Keeps `main` to approved versions |
 | Corrosion pits are read with a real pit gauge and typed in, not measured by the camera | They are a small fraction of an inch deep, and the camera is only good to about half an inch. The user confirmed the pits are corrosion in metal |
-| Keep refusing when AR's up is off by over 3 degrees | Set between the 4 degrees in F10 and about 1 degree of normal error, both from one picture, so it is a judgment and not a tested limit. As height is read straight up from the base, 3 degrees gives about 1 in on a 78 in wall from 10 ft back by calculation, not 6 in. It grows with a taller wall and a nearer phone |
+| Keep refusing when AR's up is off by over 3 degrees, until there are real height readings | Set between the 4 degrees in F10 and about 1 degree of normal error, both from one picture, so it is a judgment and not a tested limit. What 3 degrees does to a 78 in wall, by calculation: about 1 to 2 in if AR has the floor right at the wall, but about 6 in from 5 ft back and 9 to 11 in from 10 ft back if it has the floor right only near the phone. An earlier version of this row gave only the first case |
+| No app changes until the length and height tests are done on 1.24 | So that all the readings come from one version |
 | A room scan looks only for walls that meet at right angles | Most rooms are square, and it keeps rough depth and furniture from bending the walls. Other shapes are marked by hand |
 
 ## Tips that work
@@ -206,6 +207,7 @@ Looked up on January 1, 2027, from store pages, reviews and one study. No other 
 
 ## Ideas, not started
 
+- Next build: mark the floor area, perimeter, wall area and volume of a room with ? when a wall was guessed. Now only the lengths have it, and a line above the plan says that the figures are guesses too.
 - Reading a Bluetooth laser meter into a saved measurement, the gauge log or a room plan.
 - Round objects, such as candles, pipes and buckets: across and height.
 - A small-items mode: lay the item beside a coin or bank card and scale from a photo.

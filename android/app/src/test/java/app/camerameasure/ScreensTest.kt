@@ -100,8 +100,11 @@ class ScreensTest {
         shot(plan.window.decorView, "plan-described")
         PlanExport(app).picture(RoomStore(app).find("id1")!!, LengthUnit.IN)
             .copyTo(File("build/screens/sheet-described.png"), overwrite = true)
-        // A room saved by an older version has no description.
-        val old = org.json.JSONObject(room.toJson()).apply { remove("description") }.toString()
+        // A room saved by an older version has no description, and no list of guessed walls.
+        val old = org.json.JSONObject(room.toJson()).apply {
+            remove("description")
+            remove("guessed")
+        }.toString()
         assertEquals(room, Room.fromJson(old))
     }
 
@@ -516,6 +519,21 @@ class ScreensTest {
         screen.state = RoomState(corners = 2, problem = Problem.NONE)
         screen.showState()
         assertEquals(View.GONE, screen.findViewById<View>(R.id.area).visibility)
+
+        // The same goes for a scan: twice for its area, and once for a length beside a line.
+        screen.state = RoomState(scanning = true, floorArea = 10f, guessed = true, problem = Problem.NONE)
+        screen.showState()
+        assertEquals("Floor area 112.0 ft², partly guessed", screen.findViewById<TextView>(R.id.area).text.toString())
+        val line = ScreenLine(ScreenPoint(100f, 400f), ScreenPoint(600f, 400f))
+        screen.showLabels(listOf(LineLabel(line, 1f, false), LineLabel(line, 1f, false, unsure = true)))
+        val labels = screen.findViewById<ViewGroup>(R.id.labels)
+        assertEquals(listOf("40.2 in", "40.2 in ?"), List(2) { (labels.getChildAt(it) as TextView).text.toString() })
+
+        // And once for what AR makes a finished length later.
+        val tape = Robolectric.buildActivity(TapeActivity::class.java).create().start().visible().get()
+        tape.state = TapeState(2, false, 2f, Problem.NONE, changedTo = 1f)
+        tape.showState()
+        assertEquals(tape.getString(R.string.hint_doubtful, "40.2 in"), tape.findViewById<TextView>(R.id.hint).text.toString())
     }
 
     @Test fun roomScreenFitsAtEveryStep() {
